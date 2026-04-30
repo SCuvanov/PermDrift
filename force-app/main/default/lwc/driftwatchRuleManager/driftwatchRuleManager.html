@@ -3,18 +3,10 @@
         <div slot="actions">
             <lightning-button-group>
                 <lightning-button
-                    label="Compliance Rules Tab"
+                    label="Compliance Rules"
                     icon-name="utility:open_folder"
                     variant="neutral"
                     onclick={navigateToComplianceRuleList}>
-                </lightning-button>
-                <lightning-button
-                    label="Install Bundled Defaults"
-                    icon-name="utility:download"
-                    variant="neutral"
-                    onclick={handleInstallBundled}
-                    disabled={isSeeding}
-                    title="Adds Packaged Rules Once, Only When Org Has Zero Compliance Rule Records">
                 </lightning-button>
                 <lightning-button
                     label="New Rule"
@@ -48,7 +40,7 @@
                                 <tbody>
                                     <tr>
                                         <td><strong>Rule Code</strong></td>
-                                        <td>Stable key (bundled installs upsert by this code). Useful for cloning and integrations.</td>
+                                        <td>Stable identifier for integrations, automation, or cloning.</td>
                                     </tr>
                                     <tr>
                                         <td><strong>Rule Display Name / Description</strong></td>
@@ -233,7 +225,7 @@
             <template lwc:else>
                 <template lwc:if={hasError}>
                     <div class="slds-notify slds-notify_alert slds-theme_error">
-                        <p>{error.body.message}</p>
+                        <p>{wireErrorMessage}</p>
                     </div>
                 </template>
                 <template lwc:else>
@@ -317,17 +309,9 @@
                             <div class="slds-var-m-top_medium">
                                 <p class="slds-text-heading_medium">No Active Rules Configured</p>
                                 <p class="slds-text-body_regular slds-var-m-bottom_medium">
-                                    Create Compliance Rule Records Under The Compliance Rules Tab, Or Install The Bundled Starter Set When The Org Has No Rules Yet.
+                                    Create Compliance Rule Records Under The Compliance Rules Tab.
                                 </p>
                                 <lightning-button
-                                    variant="brand"
-                                    icon-name="utility:download"
-                                    label="Install Bundled Default Rules"
-                                    onclick={handleInstallBundled}
-                                    disabled={isSeeding}>
-                                </lightning-button>
-                                <lightning-button
-                                    class="slds-var-m-left_small"
                                     variant="neutral"
                                     label="Open Compliance Rules Tab"
                                     onclick={navigateToComplianceRuleList}>

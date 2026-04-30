@@ -18,7 +18,7 @@
         <allowEdit>false</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>false</modifyAllRecords>
-        <object>Compliance_Violation__c</object>
+        <object>Driftwatch_Compliance_Violation__c</object>
         <viewAllFields>false</viewAllFields>
         <viewAllRecords>false</viewAllRecords>
     </objectPermissions>
@@ -38,12 +38,12 @@
         <allowEdit>false</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>false</modifyAllRecords>
-        <object>Scan_Run__c</object>
+        <object>Driftwatch_Compliance_Scan__c</object>
         <viewAllFields>false</viewAllFields>
         <viewAllRecords>false</viewAllRecords>
     </objectPermissions>
     <tabSettings>
-        <tab>Compliance_Violation__c</tab>
+        <tab>Driftwatch_Compliance_Violation__c</tab>
         <visibility>Visible</visibility>
     </tabSettings>
     <tabSettings>

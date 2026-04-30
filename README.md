@@ -26,7 +26,7 @@ A Salesforce AppExchange permission compliance monitor. Driftwatch continuously 
 ┌─────────────┐  ┌──────────────────┐
 │ Driftwatch  │  │ Compliance_       │
 │ RuleEngine  │  │ Violation__c      │
-│             │  │ Scan_Run__c       │
+│             │  │ Driftwatch_Compliance_Scan__c │
 │  runScan()  │  └──────────────────┘
 └──────┬──────┘
        │ evaluates each rule
@@ -56,9 +56,8 @@ REST API:   DriftwatchAPIController  →  /services/apexrest/driftwatch/*
 | Object | Purpose |
 |--------|---------|
 | `Compliance_Rule__mdt` | Custom Metadata — one record per compliance rule |
-| `Compliance_Violation__c` | One record per violation detected in a scan run |
-| `Scan_Run__c` | One record per full scan execution |
-| `Account.Annual_Revenue__c` | Custom currency field used in a demonstration Internal rule |
+| `Driftwatch_Compliance_Violation__c` | One record per violation detected in a scan run |
+| `Driftwatch_Compliance_Scan__c` | One record per full compliance scan execution |
 
 ### Rule Types
 
@@ -215,8 +214,8 @@ curl -s "$INSTANCE_URL/services/apexrest/driftwatch/violations?severity=Critical
 ### Internal (5 rules)
 | Rule | Type | Permission | Severity |
 |------|------|-----------|---------|
-| INT_AnnualRevenue_Read | Field | Account.Annual_Revenue__c Read | Warning |
-| INT_AnnualRevenue_Edit | Field | Account.Annual_Revenue__c Edit | Critical |
+| INT_AccountPhone_Read | Field | Account.Phone Read | Warning |
+| INT_AccountPhone_Edit | Field | Account.Phone Edit | Critical |
 | INT_MaxPermSets | Threshold | MAX_PERMISSION_SETS:5 | Warning |
 | INT_ViewSetup | System | ViewSetup | Warning |
 | INT_CustomizeApp | System | CustomizeApplication | Warning |
@@ -285,9 +284,8 @@ force-app/main/default/
 │   └── driftwatchRuleManager/    Read-only rule browser grouped by framework
 ├── objects/
 │   ├── Compliance_Rule__mdt/     Custom Metadata Type + 8 fields
-│   ├── Compliance_Violation__c/  Custom Object + 11 fields
-│   ├── Scan_Run__c/              Custom Object + 8 fields
-│   └── Account/fields/           Annual_Revenue__c custom currency field
+│   ├── Driftwatch_Compliance_Violation__c/  Custom Object + 11 fields
+│   └── Driftwatch_Compliance_Scan__c/ Custom Object + 8 fields (Compliance Scan)
 ├── permissionsets/         Driftwatch_User, Driftwatch_Admin
 ├── staticresources/        SVG tab icon (shield + eye motif)
 └── tabs/                   4 custom Lightning tabs

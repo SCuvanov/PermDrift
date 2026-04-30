@@ -6,11 +6,11 @@
         <visible>false</visible>
     </applicationVisibilities>
     <classAccesses>
-        <apexClass>DriftwatchComplianceRuleSeed</apexClass>
+        <apexClass>DriftwatchAdminController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchComplianceRuleSeedTest</apexClass>
+        <apexClass>DriftwatchAdminControllerTest</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
@@ -54,123 +54,145 @@
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
+        <apexClass>DriftwatchScanNotification</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>DriftwatchScanNotificationTest</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>DriftwatchSchedulingService</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
         <apexClass>DriftwatchTestUtility</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <custom>false</custom>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Account.Annual_Revenue__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Detected_At__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Detected_At__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Field_API_Name__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Field_API_Name__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Framework__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Framework__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Impacted_Users__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Object_API_Name__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Object_API_Name__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Offending_Principal__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Offending_Principal__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Offending_User_Count__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Offending_User_Count__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Resolution_Notes__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Resolution_Notes__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Rule_Name__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Rule_Name__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Rule__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Rule__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Scan_Run_Id__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Compliance_Scan__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Severity__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Scan_Run_Id__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Compliance_Violation__c.Status__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Technical_Cause__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Scan_Run__c.Completed_At__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Severity__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Scan_Run__c.Critical_Violations__c</field>
+        <field>Driftwatch_Compliance_Violation__c.Status__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Scan_Run__c.Run_Id__c</field>
+        <field>Driftwatch_Compliance_Scan__c.Completed_At__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Scan_Run__c.Started_At__c</field>
+        <field>Driftwatch_Compliance_Scan__c.Critical_Violations__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Scan_Run__c.Status__c</field>
+        <field>Driftwatch_Compliance_Scan__c.Run_Id__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Scan_Run__c.Total_Rules_Evaluated__c</field>
+        <field>Driftwatch_Compliance_Scan__c.Started_At__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Scan_Run__c.Triggered_By__c</field>
+        <field>Driftwatch_Compliance_Scan__c.Status__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Scan_Run__c.Warning_Violations__c</field>
+        <field>Driftwatch_Compliance_Scan__c.Total_Rules_Evaluated__c</field>
+        <readable>false</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Driftwatch_Compliance_Scan__c.Triggered_By__c</field>
+        <readable>false</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>Driftwatch_Compliance_Scan__c.Warning_Violations__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <layoutAssignments>
         <layout>Driftwatch_Compliance_Rule__c-Compliance Rule Layout</layout>
     </layoutAssignments>
     <layoutAssignments>
-        <layout>Compliance_Violation__c-Compliance Violation Layout</layout>
+        <layout>Driftwatch_Compliance_Violation__c-Compliance Violation Layout</layout>
     </layoutAssignments>
     <layoutAssignments>
-        <layout>Scan_Run__c-Scan Run Layout</layout>
+        <layout>Driftwatch_Compliance_Scan__c-Compliance Scan Layout</layout>
     </layoutAssignments>
     <objectPermissions>
         <allowCreate>true</allowCreate>
@@ -187,7 +209,7 @@
         <allowEdit>true</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>true</modifyAllRecords>
-        <object>Compliance_Violation__c</object>
+        <object>Driftwatch_Compliance_Violation__c</object>
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <objectPermissions>
@@ -196,11 +218,15 @@
         <allowEdit>true</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>true</modifyAllRecords>
-        <object>Scan_Run__c</object>
+        <object>Driftwatch_Compliance_Scan__c</object>
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <tabVisibilities>
-        <tab>Compliance_Violation__c</tab>
+        <tab>Driftwatch_Compliance_Violation__c</tab>
+        <visibility>Hidden</visibility>
+    </tabVisibilities>
+    <tabVisibilities>
+        <tab>Driftwatch_Admin</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>
     <tabVisibilities>

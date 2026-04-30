@@ -3,39 +3,47 @@ private class DriftwatchLWCControllerTest {
 
     @TestSetup
     static void makeData() {
-        List<Scan_Run__c> runs = new List<Scan_Run__c>();
-        runs.add(new Scan_Run__c(
+        List<Driftwatch_Compliance_Scan__c> runs = new List<Driftwatch_Compliance_Scan__c>();
+        runs.add(new Driftwatch_Compliance_Scan__c(
             Run_Id__c = 'lwc-run-1', Status__c = 'Completed', Triggered_By__c = 'Manual',
             Started_At__c = System.now().addHours(-3), Completed_At__c = System.now().addHours(-2),
             Total_Rules_Evaluated__c = 20, Critical_Violations__c = 2, Warning_Violations__c = 5
         ));
-        runs.add(new Scan_Run__c(
+        runs.add(new Driftwatch_Compliance_Scan__c(
             Run_Id__c = 'lwc-run-2', Status__c = 'Completed', Triggered_By__c = 'Scheduled',
             Started_At__c = System.now().addHours(-1), Completed_At__c = System.now().addMinutes(-30),
             Total_Rules_Evaluated__c = 20, Critical_Violations__c = 0, Warning_Violations__c = 1
         ));
-        runs.add(new Scan_Run__c(
+        runs.add(new Driftwatch_Compliance_Scan__c(
             Run_Id__c = 'lwc-run-3', Status__c = 'Failed', Triggered_By__c = 'API',
             Started_At__c = System.now().addMinutes(-5)
         ));
         insert runs;
 
-        List<Compliance_Violation__c> violations = new List<Compliance_Violation__c>{
-            new Compliance_Violation__c(
+        Map<String, Id> correlationToScanId = new Map<String, Id>();
+        for (Driftwatch_Compliance_Scan__c r : runs) {
+            correlationToScanId.put(r.Run_Id__c, r.Id);
+        }
+
+        List<Driftwatch_Compliance_Violation__c> violations = new List<Driftwatch_Compliance_Violation__c>{
+            new Driftwatch_Compliance_Violation__c(
                 Rule_Name__c = 'SOC2 Opp Modify', Severity__c = 'Critical',
                 Framework__c = 'SOC2', Status__c = 'Open',
+                Compliance_Scan__c = correlationToScanId.get('lwc-run-1'),
                 Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
                 Offending_Principal__c = 'BadPS'
             ),
-            new Compliance_Violation__c(
+            new Driftwatch_Compliance_Violation__c(
                 Rule_Name__c = 'Internal MaxPS', Severity__c = 'Warning',
                 Framework__c = 'Internal', Status__c = 'Open',
+                Compliance_Scan__c = correlationToScanId.get('lwc-run-1'),
                 Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
                 Offending_Principal__c = 'User A'
             ),
-            new Compliance_Violation__c(
+            new Driftwatch_Compliance_Violation__c(
                 Rule_Name__c = 'HIPAA Keys', Severity__c = 'Critical',
                 Framework__c = 'HIPAA', Status__c = 'Open',
+                Compliance_Scan__c = correlationToScanId.get('lwc-run-2'),
                 Scan_Run_Id__c = 'lwc-run-2', Detected_At__c = System.now(),
                 Offending_Principal__c = 'UnsafePS'
             )
@@ -46,7 +54,7 @@ private class DriftwatchLWCControllerTest {
     @isTest
     static void testGetScanHistory_returnsLatest20() {
         Test.startTest();
-        List<Scan_Run__c> history = DriftwatchLWCController.getScanHistory();
+        List<Driftwatch_Compliance_Scan__c> history = DriftwatchLWCController.getScanHistory();
         Test.stopTest();
 
         System.assertEquals(3, history.size(), 'Should return 3 scan runs');
@@ -56,7 +64,7 @@ private class DriftwatchLWCControllerTest {
     @isTest
     static void testGetViolations_noFilter() {
         Test.startTest();
-        List<Compliance_Violation__c> violations = DriftwatchLWCController.getViolations(null, null, null);
+        List<Driftwatch_Compliance_Violation__c> violations = DriftwatchLWCController.getViolations(null, null, null);
         Test.stopTest();
 
         System.assertEquals(3, violations.size(), 'Should return all 3 open violations');
@@ -65,20 +73,38 @@ private class DriftwatchLWCControllerTest {
     @isTest
     static void testGetViolations_filterByScanRun() {
         Test.startTest();
-        List<Compliance_Violation__c> violations = DriftwatchLWCController.getViolations('lwc-run-1', null, null);
+        List<Driftwatch_Compliance_Violation__c> violations = DriftwatchLWCController.getViolations('lwc-run-1', null, null);
         Test.stopTest();
 
         System.assertEquals(2, violations.size(), 'Should return 2 violations for lwc-run-1');
     }
 
     @isTest
+    static void testGetViolations_filterByComplianceScanRecordId() {
+        Id scan1Id = [
+            SELECT Id FROM Driftwatch_Compliance_Scan__c WHERE Run_Id__c = 'lwc-run-1' LIMIT 1
+        ]
+        .Id;
+
+        Test.startTest();
+        List<Driftwatch_Compliance_Violation__c> violations = DriftwatchLWCController.getViolations(
+            (String) scan1Id,
+            null,
+            null
+        );
+        Test.stopTest();
+
+        System.assertEquals(2, violations.size(), 'Filtering by compliance scan Id should match violations for that run');
+    }
+
+    @isTest
     static void testGetViolations_filterBySeverity() {
         Test.startTest();
-        List<Compliance_Violation__c> violations = DriftwatchLWCController.getViolations(null, 'Critical', null);
+        List<Driftwatch_Compliance_Violation__c> violations = DriftwatchLWCController.getViolations(null, 'Critical', null);
         Test.stopTest();
 
         System.assertEquals(2, violations.size(), 'Should return 2 Critical violations');
-        for (Compliance_Violation__c v : violations) {
+        for (Driftwatch_Compliance_Violation__c v : violations) {
             System.assertEquals('Critical', v.Severity__c);
         }
     }
@@ -86,7 +112,7 @@ private class DriftwatchLWCControllerTest {
     @isTest
     static void testGetViolations_filterByFramework() {
         Test.startTest();
-        List<Compliance_Violation__c> violations = DriftwatchLWCController.getViolations(null, null, 'HIPAA');
+        List<Driftwatch_Compliance_Violation__c> violations = DriftwatchLWCController.getViolations(null, null, 'HIPAA');
         Test.stopTest();
 
         System.assertEquals(1, violations.size(), 'Should return 1 HIPAA violation');
@@ -95,13 +121,13 @@ private class DriftwatchLWCControllerTest {
 
     @isTest
     static void testAcknowledgeViolation() {
-        Compliance_Violation__c v = [SELECT Id FROM Compliance_Violation__c WHERE Rule_Name__c = 'SOC2 Opp Modify' LIMIT 1];
+        Driftwatch_Compliance_Violation__c v = [SELECT Id FROM Driftwatch_Compliance_Violation__c WHERE Rule_Name__c = 'SOC2 Opp Modify' LIMIT 1];
 
         Test.startTest();
         DriftwatchLWCController.acknowledgeViolation(v.Id, 'Reviewed and accepted risk');
         Test.stopTest();
 
-        Compliance_Violation__c updated = [SELECT Status__c, Resolution_Notes__c FROM Compliance_Violation__c WHERE Id = :v.Id];
+        Driftwatch_Compliance_Violation__c updated = [SELECT Status__c, Resolution_Notes__c FROM Driftwatch_Compliance_Violation__c WHERE Id = :v.Id];
         System.assertEquals('Acknowledged', updated.Status__c);
         System.assertEquals('Reviewed and accepted risk', updated.Resolution_Notes__c);
 
@@ -119,7 +145,7 @@ private class DriftwatchLWCControllerTest {
         Test.stopTest();
 
         System.assertNotEquals(null, runId, 'Run ID should not be null');
-        List<Scan_Run__c> runs = [SELECT Triggered_By__c FROM Scan_Run__c WHERE Run_Id__c = :runId];
+        List<Driftwatch_Compliance_Scan__c> runs = [SELECT Triggered_By__c FROM Driftwatch_Compliance_Scan__c WHERE Run_Id__c = :runId];
         System.assertEquals(1, runs.size());
         System.assertEquals('Manual', runs[0].Triggered_By__c);
     }

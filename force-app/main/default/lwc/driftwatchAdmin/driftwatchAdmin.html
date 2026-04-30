@@ -1,0 +1,121 @@
+<template>
+    <div class="slds-var-p-around_medium">
+        <template lwc:if={loading}>
+            <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
+        </template>
+        <template lwc:if={dto}>
+            <lightning-layout multiple-rows vertical-align="start">
+                <lightning-layout-item size="12" large-device-size="6" medium-device-size="12" small-device-size="12" class="slds-var-p-horizontal_small">
+                    <lightning-card title="Scan Summary Email" icon-name="utility:email">
+                        <div class="slds-var-p-horizontal_medium slds-var-p-bottom_medium">
+                            <lightning-input
+                                type="checkbox"
+                                label="Send Email After Every Scan (Manual, Scheduled, And API)"
+                                checked={notifyEnabled}
+                                onchange={handleNotifyToggle}>
+                            </lightning-input>
+                            <p class="slds-text-body_small slds-text-color_weak slds-var-m-top_small">
+                                One summary per run. Addresses may be comma, semicolon, or newline-separated (up to 255 characters total for this field).
+                                External delivery depends on your org’s secure email policies.
+                            </p>
+                            <lightning-textarea
+                                label="Recipients"
+                                class="slds-var-m-top_medium"
+                                value={emailRecipients}
+                                onchange={handleRecipientsChange}
+                                placeholder="compliance-team@yourcompany.example; alerts@yourcompany.example">
+                            </lightning-textarea>
+                            <div class="slds-var-m-top_small">
+                                <lightning-button variant="brand" label="Save Email Settings"
+                                    onclick={handleSaveEmails}
+                                    disabled={savingEmails}
+                                    ></lightning-button>
+                            </div>
+                        </div>
+                    </lightning-card>
+                </lightning-layout-item>
+
+                <lightning-layout-item size="12" large-device-size="6" medium-device-size="12" small-device-size="12" class="slds-var-p-horizontal_small">
+                    <lightning-card title="Scheduled Scans" icon-name="utility:clock">
+                        <div class="slds-var-p-horizontal_medium slds-var-p-bottom_medium">
+                            <p class="slds-text-body_small slds-var-m-bottom_x-small">{scheduleSummary}</p>
+                            <template lwc:if={dto.nextFireTime}>
+                                <lightning-layout vertical-align="end" horizontal-align="start" class="slds-var-m-bottom_small">
+                                    <lightning-layout-item padding="horizontal-small">
+                                        <p class="slds-text-body_small slds-text-color_weak">Next Run</p>
+                                        <lightning-formatted-date-time
+                                            value={dto.nextFireTime}
+                                            year="numeric"
+                                            month="short"
+                                            day="2-digit"
+                                            hour="2-digit"
+                                            minute="2-digit"
+                                            ></lightning-formatted-date-time>
+                                    </lightning-layout-item>
+                                </lightning-layout>
+                            </template>
+                            <template lwc:if={dto.cronExpression}>
+                                <p class="slds-text-body_regular slds-var-m-bottom_x-small"><strong>Cron Expression</strong></p>
+                                <p><code>{dto.cronExpression}</code></p>
+                            </template>
+                            <p class="slds-text-body_small slds-var-m-vertical_small">{userTimeZoneLine}</p>
+
+                            <p class="slds-text-heading_small slds-var-m-top_medium">Daily</p>
+                            <div class="slds-grid slds-gutters_x-small">
+                                <div class="slds-col slds-size_1-of-6">
+                                    <lightning-input
+                                        type="number"
+                                        label="Hour"
+                                        value={dailyHourInput}
+                                        onchange={handleDailyHour}
+                                        min="0"
+                                        max="23"
+                                        ></lightning-input>
+                                </div>
+                                <div class="slds-col slds-size_1-of-6">
+                                    <lightning-input
+                                        type="number"
+                                        label="Minute"
+                                        value={dailyMinuteInput}
+                                        onchange={handleDailyMinute}
+                                        min="0"
+                                        max="59"
+                                        ></lightning-input>
+                                </div>
+                            </div>
+                            <div class="slds-var-m-vertical_small">
+                                <lightning-button variant="brand" label="Apply Daily Schedule"
+                                    onclick={handleApplyDailySchedule}
+                                    disabled={savingDaily}
+                                    ></lightning-button>
+                            </div>
+
+                            <p class="slds-text-heading_small slds-var-m-top_medium">Custom Cron</p>
+                            <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_x-small">
+                                Advanced: Salesforce Apex schedulable format (six fields including seconds).
+                                Applying custom cron replaces the current schedule.
+                            </p>
+                            <lightning-input
+                                label="Cron Expression"
+                                value={cronOverride}
+                                onchange={handleCronChange}
+                                placeholder="0 0 2 * * ?">
+                            </lightning-input>
+                            <div class="slds-var-m-vertical_small slds-grid slds-grid_vertical-align-end">
+                                <lightning-button variant="neutral" label="Apply Cron"
+                                    onclick={handleApplyCron}
+                                    disabled={savingCron}
+                                    ></lightning-button>
+                                <lightning-button variant="destructive-text" label="Clear Schedule"
+                                    class="slds-var-m-left_small"
+                                    onclick={handleClearSchedule}
+                                    disabled={clearingCron}>
+                                </lightning-button>
+                            </div>
+                        </div>
+                    </lightning-card>
+                </lightning-layout-item>
+            </lightning-layout>
+        </template>
+    </div>
+</template>

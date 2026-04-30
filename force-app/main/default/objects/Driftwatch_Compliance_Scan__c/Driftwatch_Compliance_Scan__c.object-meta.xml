@@ -154,13 +154,13 @@
     <enableSharing>true</enableSharing>
     <enableStreamingApi>true</enableStreamingApi>
     <externalSharingModel>Private</externalSharingModel>
-    <label>Scan Run</label>
+    <label>Compliance Scan</label>
     <nameField>
-        <displayFormat>SR-{0000}</displayFormat>
-        <label>Scan Run Number</label>
+        <displayFormat>CS-{0000}</displayFormat>
+        <label>Compliance Scan Number</label>
         <type>AutoNumber</type>
     </nameField>
-    <pluralLabel>Scan Runs</pluralLabel>
+    <pluralLabel>Compliance Scans</pluralLabel>
     <searchLayouts></searchLayouts>
     <sharingModel>ReadWrite</sharingModel>
     <visibility>Public</visibility>

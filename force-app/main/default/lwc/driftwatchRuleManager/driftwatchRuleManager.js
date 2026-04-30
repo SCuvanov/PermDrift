@@ -1,9 +1,7 @@
 ﻿import { LightningElement, wire } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
-import { refreshApex } from '@salesforce/apex';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getActiveRules from '@salesforce/apex/DriftwatchLWCController.getActiveRules';
-import seedBundledComplianceRulesIfEmpty from '@salesforce/apex/DriftwatchLWCController.seedBundledComplianceRulesIfEmpty';
 
 const ALLOWED_BYPASS_FIELDS = [
     'Allowed_Permission_Sets__c',
@@ -32,7 +30,6 @@ function summarizeBypassFields(rule, fieldApiNames) {
 
 export default class DriftwatchRuleManager extends NavigationMixin(LightningElement) {
     wiredRulesResult;
-    isSeeding = false;
 
     @wire(getActiveRules)
     wiredRules(result) {
@@ -53,6 +50,26 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
 
     get error() {
         return this.wiredRulesResult && this.wiredRulesResult.error;
+    }
+
+    get wireErrorMessage() {
+        const e = this.error;
+        if (!e) {
+            return '';
+        }
+        if (typeof e.body === 'string') {
+            return e.body;
+        }
+        if (e.body && e.body.message != null) {
+            return String(e.body.message);
+        }
+        if (Array.isArray(e.body) && e.body.length > 0) {
+            const first = e.body[0];
+            if (first && first.message != null) {
+                return String(first.message);
+            }
+        }
+        return e.message != null ? String(e.message) : 'Failed to load compliance rules.';
     }
 
     get hasRules() {
@@ -94,45 +111,6 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
                 sectionLabel: `${fw} (${grouped[fw].length})`,
                 rules: grouped[fw]
             }));
-    }
-
-    async handleInstallBundled() {
-        if (this.isSeeding) {
-            return;
-        }
-        this.isSeeding = true;
-        try {
-            const inserted = await seedBundledComplianceRulesIfEmpty();
-            if (inserted > 0) {
-                this.dispatchEvent(
-                    new ShowToastEvent({
-                        title: 'Defaults Installed',
-                        message: `${inserted} Compliance Rule(s) Loaded From Package.`,
-                        variant: 'success'
-                    })
-                );
-                await refreshApex(this.wiredRulesResult);
-            } else {
-                this.dispatchEvent(
-                    new ShowToastEvent({
-                        title: 'No Changes',
-                        message:
-                            'Your Org Already Has Compliance Rule Records, Or Bundled JSON Is Unavailable.',
-                        variant: 'info'
-                    })
-                );
-            }
-        } catch (e) {
-            this.dispatchEvent(
-                new ShowToastEvent({
-                    title: 'Install Failed',
-                    message: e.body && e.body.message ? e.body.message : e.message,
-                    variant: 'error'
-                })
-            );
-        } finally {
-            this.isSeeding = false;
-        }
     }
 
     async handleCopyRule(event) {

@@ -2,6 +2,19 @@ public with sharing class DriftwatchRuleEvaluator {
 
     private static final String PREFIX = 'Permissions';
 
+    /** Long text truncation for Impacted_Users__c payloads. */
+    private static final Integer IMPACT_USERS_MAX_CHARS = 32000;
+
+    /** Principal display name plus whether PermissionSet.Parent is owned by profile. */
+    private class ViolatingPrincipalMeta {
+        final String displayLabel;
+        final Boolean ownedByProfile;
+        ViolatingPrincipalMeta(String lbl, Boolean prof) {
+            displayLabel = lbl;
+            ownedByProfile = prof;
+        }
+    }
+
     /** SOQL-safe PermissionSet / ObjectPermissions / FieldPermissions boolean column name. */
     private static String permissionSoqlApiName(String forbidden) {
         if (forbidden == null) {
@@ -32,7 +45,7 @@ public with sharing class DriftwatchRuleEvaluator {
         return f != null ? f.getDescribe().getName() : null;
     }
 
-    private static List<Compliance_Violation__c> skipUnavailablePermissionField(
+    private static List<Driftwatch_Compliance_Violation__c> skipUnavailablePermissionField(
         Driftwatch_Compliance_Rule__c rule,
         String entityKind,
         String permFieldRequested
@@ -47,24 +60,28 @@ public with sharing class DriftwatchRuleEvaluator {
                 permFieldRequested +
                 '. Rule skipped — deactivate this rule or change edition.'
         );
-        return new List<Compliance_Violation__c>();
+        return new List<Driftwatch_Compliance_Violation__c>();
     }
 
-    public static List<Compliance_Violation__c> evaluate(Driftwatch_Compliance_Rule__c rule, String scanRunId) {
+    public static List<Driftwatch_Compliance_Violation__c> evaluate(
+        Driftwatch_Compliance_Rule__c rule,
+        Id complianceScanId,
+        String runCorrelationId
+    ) {
         String forbidden = rule.Forbidden_Permission__c;
         if (forbidden == null) {
-            return new List<Compliance_Violation__c>();
+            return new List<Driftwatch_Compliance_Violation__c>();
         }
         if (forbidden.startsWith('MAX_PERMISSION_SETS:')) {
-            return evaluateThreshold(rule, scanRunId);
+            return evaluateThreshold(rule, complianceScanId, runCorrelationId);
         }
         if (rule.Field_API_Name__c != null && rule.Field_API_Name__c != '') {
-            return evaluateFieldPermission(rule, scanRunId);
+            return evaluateFieldPermission(rule, complianceScanId, runCorrelationId);
         }
         if (rule.Object_API_Name__c != null && rule.Object_API_Name__c != '') {
-            return evaluateObjectPermission(rule, scanRunId);
+            return evaluateObjectPermission(rule, complianceScanId, runCorrelationId);
         }
-        return evaluateSystemPermission(rule, scanRunId);
+        return evaluateSystemPermission(rule, complianceScanId, runCorrelationId);
     }
 
     private static Set<String> parseCSV(String csv) {
@@ -91,7 +108,7 @@ public with sharing class DriftwatchRuleEvaluator {
         }
 
         Map<Id, Boolean> hasUncoveredUser = new Map<Id, Boolean>();
-        Map<Id, Boolean> hasAssignment    = new Map<Id, Boolean>();
+        Map<Id, Boolean> hasAssignment = new Map<Id, Boolean>();
         for (Id psId : psIds) {
             hasUncoveredUser.put(psId, false);
             hasAssignment.put(psId, false);
@@ -119,50 +136,215 @@ public with sharing class DriftwatchRuleEvaluator {
             }
         }
 
-        Set<Id> fulllyCovered = new Set<Id>();
+        Set<Id> fullyCovered = new Set<Id>();
         for (Id psId : psIds) {
             if (hasAssignment.get(psId) && !hasUncoveredUser.get(psId)) {
-                fulllyCovered.add(psId);
+                fullyCovered.add(psId);
             }
         }
-        return fulllyCovered;
+        return fullyCovered;
     }
 
-    private static Compliance_Violation__c makeViolation(
-        Driftwatch_Compliance_Rule__c rule,
-        String scanRunId,
-        String principal,
-        Integer userCount
+    /**
+     * For each violating PermissionSet.Id, collects active assignees that are blocked or outside the
+     * allowed user/role exemptions (matching getCoveredPsIds semantics).
+     */
+    private static Map<Id, List<String>> impactingUserLabelsByPermissionSetIds(
+        Set<Id> psIds,
+        Set<String> allowedRoles,
+        Set<String> allowedUsers,
+        Set<String> blockedRoles,
+        Set<String> blockedUsers
     ) {
-        return new Compliance_Violation__c(
-            Rule__c                   = rule.Id,
-            Rule_Name__c             = rule.Rule_Display_Name__c,
-            Severity__c              = rule.Severity__c,
-            Framework__c             = rule.Framework__c,
-            Offending_Principal__c   = principal,
-            Offending_User_Count__c  = userCount,
-            Object_API_Name__c       = rule.Object_API_Name__c,
-            Field_API_Name__c        = rule.Field_API_Name__c,
-            Detected_At__c           = System.now(),
-            Scan_Run_Id__c           = scanRunId,
-            Status__c                = 'Open'
+        Map<Id, List<String>> linesByPs = new Map<Id, List<String>>();
+        for (Id psId : psIds) {
+            linesByPs.put(psId, new List<String>());
+        }
+        if (psIds.isEmpty()) {
+            return linesByPs;
+        }
+
+        for (PermissionSetAssignment psa : [
+            SELECT PermissionSetId, Assignee.Username, Assignee.Name, Assignee.UserRole.Name
+            FROM PermissionSetAssignment
+            WHERE PermissionSetId IN :psIds
+            AND Assignee.IsActive = true
+        ]) {
+            Id psId = psa.PermissionSetId;
+            if (!linesByPs.containsKey(psId)) {
+                continue;
+            }
+            String roleName = psa.Assignee.UserRole != null ? psa.Assignee.UserRole.Name : null;
+            Boolean blockedAssignee = blockedUsers.contains(psa.Assignee.Username)
+                || (roleName != null && blockedRoles.contains(roleName));
+            Boolean exempt = allowedUsers.contains(psa.Assignee.Username)
+                || (roleName != null && allowedRoles.contains(roleName));
+            if (blockedAssignee || !exempt) {
+                String nm = psa.Assignee.Name;
+                linesByPs.get(psId).add(nm + ' (' + psa.Assignee.Username + ')');
+            }
+        }
+        return linesByPs;
+    }
+
+    private static String truncateImpactBody(String joined) {
+        if (joined == null || joined == '') {
+            return '';
+        }
+        if (joined.length() <= IMPACT_USERS_MAX_CHARS) {
+            return joined;
+        }
+        return joined.substring(0, IMPACT_USERS_MAX_CHARS - 24) + ' … (truncated)';
+    }
+
+    private static String permissionScopeSentence(Driftwatch_Compliance_Rule__c rule) {
+        String obj = rule.Object_API_Name__c;
+        String fld = rule.Field_API_Name__c;
+        if (!String.isBlank(obj) && !String.isBlank(fld)) {
+            return ' for field ' + obj + '.' + fld;
+        }
+        if (!String.isBlank(obj)) {
+            return ' on object type ' + obj;
+        }
+        return ' at the org/system level';
+    }
+
+    private static String buildTechnicalCauseForPrincipal(
+        Driftwatch_Compliance_Rule__c rule,
+        String principalLabel,
+        Boolean ownedByProfile
+    ) {
+        String perm = rule.Forbidden_Permission__c != null ? rule.Forbidden_Permission__c.trim() : 'Unknown';
+        String scope = permissionScopeSentence(rule);
+        String via = ownedByProfile ? 'profile' : 'permission set';
+        return 'What: permission flag "' +
+            perm +
+            '" is enabled ' +
+            scope +
+            '. It is conveyed through Salesforce ' +
+            via +
+            ' "' +
+            principalLabel +
+            '" (see Impacted Users for assignees tied to source).';
+    }
+
+    private static String buildTechnicalCauseThreshold(
+        Driftwatch_Compliance_Rule__c rule,
+        Integer threshold,
+        Integer assignmentCount
+    ) {
+        return 'What: "' + rule.Forbidden_Permission__c.trim() + '" — this user exceeds the maximum of ' +
+            threshold +
+            ' active custom permission set assignment(s); current count ' +
+            assignmentCount +
+            ' (counts exclude profile-backed permission sets).';
+    }
+
+    private static Driftwatch_Compliance_Violation__c makeViolation(
+        Driftwatch_Compliance_Rule__c rule,
+        Id complianceScanId,
+        String runCorrelationId,
+        String principal,
+        Integer userCount,
+        String impactedUsersList,
+        String technicalCause
+    ) {
+        return new Driftwatch_Compliance_Violation__c(
+            Rule__c = rule.Id,
+            Rule_Name__c = rule.Rule_Display_Name__c,
+            Severity__c = rule.Severity__c,
+            Framework__c = rule.Framework__c,
+            Offending_Principal__c = principal,
+            Offending_User_Count__c = userCount,
+            Impacted_Users__c = truncateImpactBody(impactedUsersList),
+            Technical_Cause__c = technicalCause,
+            Object_API_Name__c = rule.Object_API_Name__c,
+            Field_API_Name__c = rule.Field_API_Name__c,
+            Detected_At__c = System.now(),
+            Compliance_Scan__c = complianceScanId,
+            Scan_Run_Id__c = runCorrelationId,
+            Status__c = 'Open'
         );
     }
 
-    // Field-level permission check
-    private static List<Compliance_Violation__c> evaluateFieldPermission(
-        Driftwatch_Compliance_Rule__c rule, String scanRunId
+    private static List<Driftwatch_Compliance_Violation__c> finalizePermissionSetViolations(
+        Driftwatch_Compliance_Rule__c rule,
+        Id complianceScanId,
+        String runCorrelationId,
+        Map<Id, ViolatingPrincipalMeta> violatingMetaByPsId,
+        Set<String> allowedRoles,
+        Set<String> allowedUsers,
+        Set<String> blockedRoles,
+        Set<String> blockedUsers
     ) {
-        List<Compliance_Violation__c> violations = new List<Compliance_Violation__c>();
-        Set<String> allowedPS       = parseCSV(rule.Allowed_Permission_Sets__c);
+        List<Driftwatch_Compliance_Violation__c> violations = new List<Driftwatch_Compliance_Violation__c>();
+        if (violatingMetaByPsId.isEmpty()) {
+            return violations;
+        }
+
+        Set<Id> covered = getCoveredPsIds(
+            violatingMetaByPsId.keySet(),
+            allowedRoles,
+            allowedUsers,
+            blockedRoles,
+            blockedUsers
+        );
+
+        Set<Id> uncoveredIds = new Set<Id>();
+        for (Id psId : violatingMetaByPsId.keySet()) {
+            if (!covered.contains(psId)) {
+                uncoveredIds.add(psId);
+            }
+        }
+
+        Map<Id, List<String>> impactedBulk = impactingUserLabelsByPermissionSetIds(
+            uncoveredIds,
+            allowedRoles,
+            allowedUsers,
+            blockedRoles,
+            blockedUsers
+        );
+
+        for (Id psId : violatingMetaByPsId.keySet()) {
+            if (covered.contains(psId)) {
+                continue;
+            }
+            ViolatingPrincipalMeta meta = violatingMetaByPsId.get(psId);
+            List<String> linesList = impactedBulk.containsKey(psId) ? impactedBulk.get(psId) : new List<String>();
+            linesList.sort();
+            String joined = linesList.isEmpty() ? '' : String.join(linesList, '; ');
+            Integer cnt = linesList.isEmpty() ? 1 : linesList.size();
+
+            violations.add(
+                makeViolation(
+                    rule,
+                    complianceScanId,
+                    runCorrelationId,
+                    meta.displayLabel,
+                    cnt,
+                    joined,
+                    buildTechnicalCauseForPrincipal(rule, meta.displayLabel, meta.ownedByProfile)
+                )
+            );
+        }
+        return violations;
+    }
+
+    // Field-level permission check
+    private static List<Driftwatch_Compliance_Violation__c> evaluateFieldPermission(
+        Driftwatch_Compliance_Rule__c rule,
+        Id complianceScanId,
+        String runCorrelationId
+    ) {
+        Set<String> allowedPS = parseCSV(rule.Allowed_Permission_Sets__c);
         Set<String> allowedProfiles = parseCSV(rule.Allowed_Profiles__c);
-        Set<String> allowedRoles    = parseCSV(rule.Allowed_Roles__c);
-        Set<String> allowedUsers    = parseCSV(rule.Allowed_Users__c);
-        Set<String> blockedPS       = parseCSV(rule.Blocked_Permission_Sets__c);
+        Set<String> allowedRoles = parseCSV(rule.Allowed_Roles__c);
+        Set<String> allowedUsers = parseCSV(rule.Allowed_Users__c);
+        Set<String> blockedPS = parseCSV(rule.Blocked_Permission_Sets__c);
         Set<String> blockedProfiles = parseCSV(rule.Blocked_Profiles__c);
-        Set<String> blockedRoles    = parseCSV(rule.Blocked_Roles__c);
-        Set<String> blockedUsers    = parseCSV(rule.Blocked_Users__c);
-        String fieldRef  = rule.Object_API_Name__c + '.' + rule.Field_API_Name__c;
+        Set<String> blockedRoles = parseCSV(rule.Blocked_Roles__c);
+        Set<String> blockedUsers = parseCSV(rule.Blocked_Users__c);
+        String fieldRef = rule.Object_API_Name__c + '.' + rule.Field_API_Name__c;
         String requested = permissionSoqlApiName(rule.Forbidden_Permission__c);
         String permField = canonicalFieldApi(ENTITY_FIELD_PERMISSIONS, requested);
         if (permField == null) {
@@ -171,59 +353,69 @@ public with sharing class DriftwatchRuleEvaluator {
 
         String soql =
             'SELECT ParentId, Parent.Name, Parent.IsOwnedByProfile, Parent.Profile.Name,' +
-            ' SObjectType, Field, ' + permField +
+            ' SObjectType, Field, ' +
+            permField +
             ' FROM FieldPermissions' +
             ' WHERE SObjectType = :obj AND Field = :fieldRef';
 
         Map<String, Object> bindVars = new Map<String, Object>{
-            'obj'      => rule.Object_API_Name__c,
+            'obj' => rule.Object_API_Name__c,
             'fieldRef' => fieldRef
         };
 
-        Map<Id, String> violatingPsIdToName = new Map<Id, String>();
+        Map<Id, ViolatingPrincipalMeta> violatingMetaByPsId = new Map<Id, ViolatingPrincipalMeta>();
         for (SObject row : Database.queryWithBinds(soql, bindVars, AccessLevel.SYSTEM_MODE)) {
-            if (row.get(permField) != true) continue;
+            if (row.get(permField) != true)
+                continue;
             SObject parent = row.getSObject('Parent');
-            if (parent == null) continue;
+            if (parent == null)
+                continue;
 
             if (parent.get('IsOwnedByProfile') == true) {
                 SObject profile = parent.getSObject('Profile');
                 String profileName = profile != null ? (String) profile.get('Name') : null;
                 Boolean blocked = profileName != null && blockedProfiles.contains(profileName);
-                if (!blocked && profileName != null && allowedProfiles.contains(profileName)) continue;
-                violatingPsIdToName.put((Id) row.get('ParentId'), profileName != null ? profileName : (String) parent.get('Name'));
+                if (!blocked && profileName != null && allowedProfiles.contains(profileName))
+                    continue;
+                violatingMetaByPsId.put(
+                    (Id) row.get('ParentId'),
+                    new ViolatingPrincipalMeta(profileName != null ? profileName : (String) parent.get('Name'), true)
+                );
             } else {
                 String psName = (String) parent.get('Name');
                 Boolean blocked = blockedPS.contains(psName);
-                if (!blocked && allowedPS.contains(psName)) continue;
-                violatingPsIdToName.put((Id) row.get('ParentId'), psName);
+                if (!blocked && allowedPS.contains(psName))
+                    continue;
+                violatingMetaByPsId.put((Id) row.get('ParentId'), new ViolatingPrincipalMeta(psName, false));
             }
         }
 
-        Set<Id> covered = getCoveredPsIds(
-            violatingPsIdToName.keySet(), allowedRoles, allowedUsers, blockedRoles, blockedUsers
+        return finalizePermissionSetViolations(
+            rule,
+            complianceScanId,
+            runCorrelationId,
+            violatingMetaByPsId,
+            allowedRoles,
+            allowedUsers,
+            blockedRoles,
+            blockedUsers
         );
-        for (Id psId : violatingPsIdToName.keySet()) {
-            if (!covered.contains(psId)) {
-                violations.add(makeViolation(rule, scanRunId, violatingPsIdToName.get(psId), 1));
-            }
-        }
-        return violations;
     }
 
     // Object-level permission check
-    private static List<Compliance_Violation__c> evaluateObjectPermission(
-        Driftwatch_Compliance_Rule__c rule, String scanRunId
+    private static List<Driftwatch_Compliance_Violation__c> evaluateObjectPermission(
+        Driftwatch_Compliance_Rule__c rule,
+        Id complianceScanId,
+        String runCorrelationId
     ) {
-        List<Compliance_Violation__c> violations = new List<Compliance_Violation__c>();
-        Set<String> allowedPS       = parseCSV(rule.Allowed_Permission_Sets__c);
+        Set<String> allowedPS = parseCSV(rule.Allowed_Permission_Sets__c);
         Set<String> allowedProfiles = parseCSV(rule.Allowed_Profiles__c);
-        Set<String> allowedRoles    = parseCSV(rule.Allowed_Roles__c);
-        Set<String> allowedUsers    = parseCSV(rule.Allowed_Users__c);
-        Set<String> blockedPS       = parseCSV(rule.Blocked_Permission_Sets__c);
+        Set<String> allowedRoles = parseCSV(rule.Allowed_Roles__c);
+        Set<String> allowedUsers = parseCSV(rule.Allowed_Users__c);
+        Set<String> blockedPS = parseCSV(rule.Blocked_Permission_Sets__c);
         Set<String> blockedProfiles = parseCSV(rule.Blocked_Profiles__c);
-        Set<String> blockedRoles    = parseCSV(rule.Blocked_Roles__c);
-        Set<String> blockedUsers    = parseCSV(rule.Blocked_Users__c);
+        Set<String> blockedRoles = parseCSV(rule.Blocked_Roles__c);
+        Set<String> blockedUsers = parseCSV(rule.Blocked_Users__c);
         String requested = permissionSoqlApiName(rule.Forbidden_Permission__c);
         String permField = canonicalFieldApi(ENTITY_OBJECT_PERMISSIONS, requested);
         if (permField == null) {
@@ -232,99 +424,114 @@ public with sharing class DriftwatchRuleEvaluator {
 
         String soql =
             'SELECT ParentId, Parent.Name, Parent.IsOwnedByProfile, Parent.Profile.Name,' +
-            ' SObjectType, ' + permField +
+            ' SObjectType, ' +
+            permField +
             ' FROM ObjectPermissions' +
             ' WHERE SObjectType = :obj';
 
         Map<String, Object> bindVars = new Map<String, Object>{ 'obj' => rule.Object_API_Name__c };
 
-        Map<Id, String> violatingPsIdToName = new Map<Id, String>();
+        Map<Id, ViolatingPrincipalMeta> violatingMetaByPsId = new Map<Id, ViolatingPrincipalMeta>();
         for (SObject row : Database.queryWithBinds(soql, bindVars, AccessLevel.SYSTEM_MODE)) {
-            if (row.get(permField) != true) continue;
+            if (row.get(permField) != true)
+                continue;
             SObject parent = row.getSObject('Parent');
-            if (parent == null) continue;
+            if (parent == null)
+                continue;
 
             if (parent.get('IsOwnedByProfile') == true) {
                 SObject profile = parent.getSObject('Profile');
                 String profileName = profile != null ? (String) profile.get('Name') : null;
                 Boolean blocked = profileName != null && blockedProfiles.contains(profileName);
-                if (!blocked && profileName != null && allowedProfiles.contains(profileName)) continue;
-                violatingPsIdToName.put((Id) row.get('ParentId'), profileName != null ? profileName : (String) parent.get('Name'));
+                if (!blocked && profileName != null && allowedProfiles.contains(profileName))
+                    continue;
+                violatingMetaByPsId.put(
+                    (Id) row.get('ParentId'),
+                    new ViolatingPrincipalMeta(profileName != null ? profileName : (String) parent.get('Name'), true)
+                );
             } else {
                 String psName = (String) parent.get('Name');
                 Boolean blocked = blockedPS.contains(psName);
-                if (!blocked && allowedPS.contains(psName)) continue;
-                violatingPsIdToName.put((Id) row.get('ParentId'), psName);
+                if (!blocked && allowedPS.contains(psName))
+                    continue;
+                violatingMetaByPsId.put((Id) row.get('ParentId'), new ViolatingPrincipalMeta(psName, false));
             }
         }
 
-        Set<Id> covered = getCoveredPsIds(
-            violatingPsIdToName.keySet(), allowedRoles, allowedUsers, blockedRoles, blockedUsers
+        return finalizePermissionSetViolations(
+            rule,
+            complianceScanId,
+            runCorrelationId,
+            violatingMetaByPsId,
+            allowedRoles,
+            allowedUsers,
+            blockedRoles,
+            blockedUsers
         );
-        for (Id psId : violatingPsIdToName.keySet()) {
-            if (!covered.contains(psId)) {
-                violations.add(makeViolation(rule, scanRunId, violatingPsIdToName.get(psId), 1));
-            }
-        }
-        return violations;
     }
 
     // System permission check — includes profile-backed permission sets
-    private static List<Compliance_Violation__c> evaluateSystemPermission(
-        Driftwatch_Compliance_Rule__c rule, String scanRunId
+    private static List<Driftwatch_Compliance_Violation__c> evaluateSystemPermission(
+        Driftwatch_Compliance_Rule__c rule,
+        Id complianceScanId,
+        String runCorrelationId
     ) {
-        List<Compliance_Violation__c> violations = new List<Compliance_Violation__c>();
-        Set<String> allowedPS       = parseCSV(rule.Allowed_Permission_Sets__c);
+        Set<String> allowedPS = parseCSV(rule.Allowed_Permission_Sets__c);
         Set<String> allowedProfiles = parseCSV(rule.Allowed_Profiles__c);
-        Set<String> allowedRoles    = parseCSV(rule.Allowed_Roles__c);
-        Set<String> allowedUsers    = parseCSV(rule.Allowed_Users__c);
-        Set<String> blockedPS       = parseCSV(rule.Blocked_Permission_Sets__c);
+        Set<String> allowedRoles = parseCSV(rule.Allowed_Roles__c);
+        Set<String> allowedUsers = parseCSV(rule.Allowed_Users__c);
+        Set<String> blockedPS = parseCSV(rule.Blocked_Permission_Sets__c);
         Set<String> blockedProfiles = parseCSV(rule.Blocked_Profiles__c);
-        Set<String> blockedRoles    = parseCSV(rule.Blocked_Roles__c);
-        Set<String> blockedUsers    = parseCSV(rule.Blocked_Users__c);
+        Set<String> blockedRoles = parseCSV(rule.Blocked_Roles__c);
+        Set<String> blockedUsers = parseCSV(rule.Blocked_Users__c);
         String requested = permissionSoqlApiName(rule.Forbidden_Permission__c);
         String permField = canonicalFieldApi(ENTITY_PERMISSION_SET, requested);
         if (permField == null) {
             return skipUnavailablePermissionField(rule, 'PermissionSet', requested);
         }
 
-        String soql =
-            'SELECT Id, Name, IsOwnedByProfile, Profile.Name' +
-            ' FROM PermissionSet' +
-            ' WHERE ' + permField + ' = true';
+        String soql = 'SELECT Id, Name, IsOwnedByProfile, Profile.Name FROM PermissionSet WHERE ' + permField + ' = true';
 
-        Map<Id, String> violatingPsIdToName = new Map<Id, String>();
+        Map<Id, ViolatingPrincipalMeta> violatingMetaByPsId = new Map<Id, ViolatingPrincipalMeta>();
         for (SObject row : Database.query(soql)) {
             if (row.get('IsOwnedByProfile') == true) {
                 SObject profile = row.getSObject('Profile');
                 String profileName = profile != null ? (String) profile.get('Name') : null;
                 Boolean blocked = profileName != null && blockedProfiles.contains(profileName);
-                if (!blocked && profileName != null && allowedProfiles.contains(profileName)) continue;
-                violatingPsIdToName.put((Id) row.get('Id'), profileName != null ? profileName : (String) row.get('Name'));
+                if (!blocked && profileName != null && allowedProfiles.contains(profileName))
+                    continue;
+                violatingMetaByPsId.put(
+                    (Id) row.get('Id'),
+                    new ViolatingPrincipalMeta(profileName != null ? profileName : (String) row.get('Name'), true)
+                );
             } else {
                 String psName = (String) row.get('Name');
                 Boolean blocked = blockedPS.contains(psName);
-                if (!blocked && allowedPS.contains(psName)) continue;
-                violatingPsIdToName.put((Id) row.get('Id'), psName);
+                if (!blocked && allowedPS.contains(psName))
+                    continue;
+                violatingMetaByPsId.put((Id) row.get('Id'), new ViolatingPrincipalMeta(psName, false));
             }
         }
 
-        Set<Id> covered = getCoveredPsIds(
-            violatingPsIdToName.keySet(), allowedRoles, allowedUsers, blockedRoles, blockedUsers
+        return finalizePermissionSetViolations(
+            rule,
+            complianceScanId,
+            runCorrelationId,
+            violatingMetaByPsId,
+            allowedRoles,
+            allowedUsers,
+            blockedRoles,
+            blockedUsers
         );
-        for (Id psId : violatingPsIdToName.keySet()) {
-            if (!covered.contains(psId)) {
-                violations.add(makeViolation(rule, scanRunId, violatingPsIdToName.get(psId), 1));
-            }
-        }
-        return violations;
     }
 
     // Threshold check: MAX_PERMISSION_SETS:N
-    private static List<Compliance_Violation__c> evaluateThreshold(
-        Driftwatch_Compliance_Rule__c rule, String scanRunId
+    private static List<Driftwatch_Compliance_Violation__c> evaluateThreshold(
+        Driftwatch_Compliance_Rule__c rule,
+        Id complianceScanId,
+        String runCorrelationId
     ) {
-        List<Compliance_Violation__c> violations = new List<Compliance_Violation__c>();
+        List<Driftwatch_Compliance_Violation__c> violations = new List<Driftwatch_Compliance_Violation__c>();
         String raw = rule.Forbidden_Permission__c.substringAfter('MAX_PERMISSION_SETS:');
         if (!raw.isNumeric()) {
             return violations;
@@ -332,11 +539,11 @@ public with sharing class DriftwatchRuleEvaluator {
         Integer threshold = Integer.valueOf(raw);
 
         List<AggregateResult> results = [
-            SELECT AssigneeId, Assignee.Name assigneeName, Assignee.Username assigneeUsername,
-                   COUNT(Id) cnt
+            SELECT AssigneeId, Assignee.Name assigneeName, Assignee.Username assigneeUsername, COUNT(Id) cnt
             FROM PermissionSetAssignment
-            WHERE Assignee.IsActive = true
-            AND PermissionSet.IsOwnedByProfile = false
+            WHERE
+                Assignee.IsActive = TRUE
+                AND PermissionSet.IsOwnedByProfile = FALSE
             GROUP BY AssigneeId, Assignee.Name, Assignee.Username
             HAVING COUNT(Id) > :threshold
         ];
@@ -347,26 +554,43 @@ public with sharing class DriftwatchRuleEvaluator {
         Set<String> blockedRoles = parseCSV(rule.Blocked_Roles__c);
 
         for (AggregateResult ar : results) {
-            String userName = (String) ar.get('assigneeName');
+            String userDispName = (String) ar.get('assigneeName');
             String assigneeUsername = (String) ar.get('assigneeUsername');
-            if (!blockedUsers.contains(assigneeUsername) && allowedUsers.contains(userName)) continue;
+            if (!blockedUsers.contains(assigneeUsername) && allowedUsers.contains(userDispName))
+                continue;
             Integer count = ((Decimal) ar.get('cnt')).intValue();
-            violations.add(makeViolation(rule, scanRunId, userName, count));
+
+            String impactedLine = '';
+            if (userDispName != null) {
+                impactedLine = userDispName + ' (' + assigneeUsername + ')';
+            } else if (assigneeUsername != null) {
+                impactedLine = assigneeUsername;
+            }
+
+            violations.add(
+                makeViolation(
+                    rule,
+                    complianceScanId,
+                    runCorrelationId,
+                    userDispName != null ? userDispName : assigneeUsername,
+                    count,
+                    impactedLine,
+                    buildTechnicalCauseThreshold(rule, threshold, count)
+                )
+            );
         }
 
         // Role-based exemption for threshold: re-query with role info if needed
         if (!allowedRoles.isEmpty() && !violations.isEmpty()) {
             Set<String> violatingUserNames = new Set<String>();
-            for (Compliance_Violation__c v : violations) {
+            for (Driftwatch_Compliance_Violation__c v : violations) {
                 violatingUserNames.add(v.Offending_Principal__c);
             }
             Set<String> roleExemptNames = new Set<String>();
             for (User u : [
                 SELECT Name, Username, UserRole.Name
                 FROM User
-                WHERE Name IN :violatingUserNames
-                AND UserRole.Name IN :allowedRoles
-                AND IsActive = true
+                WHERE Name IN :violatingUserNames AND UserRole.Name IN :allowedRoles AND IsActive = TRUE
             ]) {
                 Boolean blocked = blockedUsers.contains(u.Username)
                     || (u.UserRole != null && blockedRoles.contains(u.UserRole.Name));
@@ -374,8 +598,8 @@ public with sharing class DriftwatchRuleEvaluator {
                     roleExemptNames.add(u.Name);
                 }
             }
-            List<Compliance_Violation__c> filtered = new List<Compliance_Violation__c>();
-            for (Compliance_Violation__c v : violations) {
+            List<Driftwatch_Compliance_Violation__c> filtered = new List<Driftwatch_Compliance_Violation__c>();
+            for (Driftwatch_Compliance_Violation__c v : violations) {
                 if (!roleExemptNames.contains(v.Offending_Principal__c)) {
                     filtered.add(v);
                 }

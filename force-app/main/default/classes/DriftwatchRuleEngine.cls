@@ -19,7 +19,7 @@ public with sharing class DriftwatchRuleEngine {
     public static String runScan(String triggeredBy, List<Driftwatch_Compliance_Rule__c> rules) {
         String runId = EncodingUtil.convertToHex(Crypto.generateAesKey(128)).substring(0, 32);
 
-        Scan_Run__c scanRun = new Scan_Run__c(
+        Driftwatch_Compliance_Scan__c scanRun = new Driftwatch_Compliance_Scan__c(
             Run_Id__c      = runId,
             Started_At__c  = System.now(),
             Status__c      = 'Running',
@@ -28,13 +28,13 @@ public with sharing class DriftwatchRuleEngine {
         );
         insert scanRun;
 
-        List<Compliance_Violation__c> allViolations = new List<Compliance_Violation__c>();
+        List<Driftwatch_Compliance_Violation__c> allViolations = new List<Driftwatch_Compliance_Violation__c>();
         Exception caughtEx;
 
         try {
             for (Driftwatch_Compliance_Rule__c rule : rules) {
-                List<Compliance_Violation__c> ruleViolations =
-                    DriftwatchRuleEvaluator.evaluate(rule, runId);
+                List<Driftwatch_Compliance_Violation__c> ruleViolations =
+                    DriftwatchRuleEvaluator.evaluate(rule, scanRun.Id, runId);
                 allViolations.addAll(ruleViolations);
             }
 
@@ -44,7 +44,7 @@ public with sharing class DriftwatchRuleEngine {
 
             Integer criticalCount = 0;
             Integer warningCount  = 0;
-            for (Compliance_Violation__c v : allViolations) {
+            for (Driftwatch_Compliance_Violation__c v : allViolations) {
                 if (v.Severity__c == 'Critical') {
                     criticalCount++;
                 } else {
@@ -64,6 +64,8 @@ public with sharing class DriftwatchRuleEngine {
         } finally {
             update scanRun;
         }
+
+        DriftwatchScanNotification.sendAfterScan(scanRun);
 
         if (caughtEx != null) {
             throw caughtEx;

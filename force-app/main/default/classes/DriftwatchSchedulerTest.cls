@@ -13,8 +13,10 @@ private class DriftwatchSchedulerTest {
 
         System.assertNotEquals(null, jobId, 'Scheduled job ID should not be null');
 
-        List<Scan_Run__c> runs = [SELECT Triggered_By__c FROM Scan_Run__c ORDER BY CreatedDate DESC LIMIT 1];
-        System.assert(!runs.isEmpty(), 'At least one Scan_Run__c should have been created');
+        List<Driftwatch_Compliance_Scan__c> runs = [
+            SELECT Triggered_By__c FROM Driftwatch_Compliance_Scan__c ORDER BY CreatedDate DESC LIMIT 1
+        ];
+        System.assert(!runs.isEmpty(), 'At least one Compliance Scan should have been created');
         System.assertEquals('Scheduled', runs[0].Triggered_By__c);
     }
 

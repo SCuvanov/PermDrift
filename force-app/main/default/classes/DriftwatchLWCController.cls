@@ -1,19 +1,39 @@
 public with sharing class DriftwatchLWCController {
 
+    /** Resolves UI scan key: Salesforce record Id of a compliance scan, or null (treat as correlation Run Id). */
+    private static Id tryParseComplianceScanRecordId(String scanKey) {
+        if (String.isBlank(scanKey)) {
+            return null;
+        }
+        String t = scanKey.trim();
+        if (t.length() != 15 && t.length() != 18) {
+            return null;
+        }
+        try {
+            Id scanId = Id.valueOf(t);
+            if (scanId.getSObjectType() != Driftwatch_Compliance_Scan__c.SObjectType) {
+                return null;
+            }
+            return scanId;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     @AuraEnabled(cacheable=true)
-    public static List<Scan_Run__c> getScanHistory() {
+    public static List<Driftwatch_Compliance_Scan__c> getScanHistory() {
         return [
             SELECT Id, Name, Run_Id__c, Started_At__c, Completed_At__c,
                    Total_Rules_Evaluated__c, Critical_Violations__c,
                    Warning_Violations__c, Status__c, Triggered_By__c
-            FROM Scan_Run__c
+            FROM Driftwatch_Compliance_Scan__c
             ORDER BY Started_At__c DESC
             LIMIT 20
         ];
     }
 
     @AuraEnabled(cacheable=true)
-    public static List<Compliance_Violation__c> getViolations(
+    public static List<Driftwatch_Compliance_Violation__c> getViolations(
         String scanRunId,
         String severity,
         String framework
@@ -21,9 +41,11 @@ public with sharing class DriftwatchLWCController {
         String baseQuery =
             'SELECT Id, Name, Rule_Name__c, Severity__c, Framework__c,' +
             ' Rule__c, Offending_Principal__c, Offending_User_Count__c,' +
+            ' Impacted_Users__c, Technical_Cause__c,' +
             ' Object_API_Name__c, Field_API_Name__c,' +
-            ' Detected_At__c, Scan_Run_Id__c, Status__c, Resolution_Notes__c' +
-            ' FROM Compliance_Violation__c';
+            ' Detected_At__c, Scan_Run_Id__c, Compliance_Scan__c, Status__c, Resolution_Notes__c,' +
+            ' Rule__r.Rule_Code__c, Rule__r.Rule_Description__c, Rule__r.Forbidden_Permission__c' +
+            ' FROM Driftwatch_Compliance_Violation__c';
 
         Map<String, Object> bindVars = new Map<String, Object>();
         List<String> conditions = new List<String>{
@@ -32,8 +54,14 @@ public with sharing class DriftwatchLWCController {
         bindVars.put('pViolationListStatus', 'Open');
 
         if (scanRunId != null && scanRunId.trim() != '') {
-            conditions.add('Scan_Run_Id__c = :pScanRun');
-            bindVars.put('pScanRun', scanRunId.trim());
+            Id complianceScanRecId = tryParseComplianceScanRecordId(scanRunId);
+            if (complianceScanRecId != null) {
+                conditions.add('Compliance_Scan__c = :pComplianceScan');
+                bindVars.put('pComplianceScan', complianceScanRecId);
+            } else {
+                conditions.add('Scan_Run_Id__c = :pScanRunCorrelation');
+                bindVars.put('pScanRunCorrelation', scanRunId.trim());
+            }
         }
         if (severity != null && severity.trim() != '') {
             conditions.add('Severity__c = :pSeverity');
@@ -52,7 +80,7 @@ public with sharing class DriftwatchLWCController {
 
     @AuraEnabled
     public static void acknowledgeViolation(String violationId, String notes) {
-        Compliance_Violation__c v = new Compliance_Violation__c(
+        Driftwatch_Compliance_Violation__c v = new Driftwatch_Compliance_Violation__c(
             Id                 = violationId,
             Status__c          = 'Acknowledged',
             Resolution_Notes__c = notes
@@ -79,15 +107,6 @@ public with sharing class DriftwatchLWCController {
             WHERE Is_Active__c = true
             ORDER BY Framework__c, Severity__c, Rule_Display_Name__c
         ];
-    }
-
-    /**
-     * One-time bootstrap: inserts bundled Driftwatch_Compliance_Rule__c rows from StaticResource when the org has none.
-     * Returns rows inserted count, or 0 if rules already exist.
-     */
-    @AuraEnabled
-    public static Integer seedBundledComplianceRulesIfEmpty() {
-        return DriftwatchComplianceRuleSeed.seedBundledDefaultsIfOrgEmpty();
     }
 
     /** Tab keys surfaced in Permission Explorer (LWC). */
@@ -539,7 +558,9 @@ public with sharing class DriftwatchLWCController {
             if (ra != rb) {
                 return ra - rb;
             }
-            return configValue.toLowerCase().compareTo(other.configValue.toLowerCase());
+            return (configValue != null ? configValue : '')
+                .toLowerCase()
+                .compareTo((other.configValue != null ? other.configValue : '').toLowerCase());
         }
 
         private Integer catalogTabRank(String tab) {

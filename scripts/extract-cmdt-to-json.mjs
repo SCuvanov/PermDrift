@@ -50,7 +50,8 @@ for (const f of files.sort()) {
   });
 }
 
-const outPath = path.join(__dirname, '../force-app/main/default/staticresources/Default_Compliance_Rules.json');
+// Optional dev export beside this script (not deployed as bundled package data).
+const outPath = path.join(__dirname, 'compliance-rules-export.json');
 fs.mkdirSync(path.dirname(outPath), { recursive: true });
 fs.writeFileSync(outPath, JSON.stringify(rows, null, 2), 'utf8');
 console.log('Wrote', rows.length, 'rules to', outPath);

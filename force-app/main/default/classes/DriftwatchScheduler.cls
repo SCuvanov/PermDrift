@@ -4,13 +4,8 @@ global with sharing class DriftwatchScheduler implements Schedulable {
         DriftwatchRuleEngine.runScan('Scheduled');
     }
 
-    // Call this from anonymous Apex to activate the daily 2am schedule:
-    //   System.schedule('Driftwatch Daily Scan', '0 0 2 * * ?', new DriftwatchScheduler());
+    // Developer shortcut: same as Admin tab daily 02:00 or DriftwatchSchedulingService.scheduleTracked('0 0 2 * * ?').
     public static String scheduleDailyAt2am() {
-        return System.schedule(
-            'Driftwatch Daily Scan',
-            '0 0 2 * * ?',
-            new DriftwatchScheduler()
-        );
+        return DriftwatchSchedulingService.scheduleTracked('0 0 2 * * ?');
     }
 }

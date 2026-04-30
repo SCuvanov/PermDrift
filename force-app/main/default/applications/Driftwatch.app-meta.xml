@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
     <defaultLandingTab>Driftwatch_Dashboard</defaultLandingTab>
     <description>Permission Compliance Monitor — Continuously Audits Salesforce Permission Configurations Against A Configurable Ruleset And Surfaces Drift Violations.</description>
@@ -10,8 +10,9 @@
     <label>Driftwatch</label>
     <navType>Standard</navType>
     <tabs>Driftwatch_Dashboard</tabs>
+    <tabs>Driftwatch_Admin</tabs>
     <tabs>Driftwatch_Compliance_Rule__c</tabs>
-    <tabs>Compliance_Violation__c</tabs>
+    <tabs>Driftwatch_Compliance_Violation__c</tabs>
     <tabs>Driftwatch_Violations</tabs>
     <tabs>Driftwatch_Scan_History</tabs>
     <tabs>Driftwatch_Rule_Manager</tabs>

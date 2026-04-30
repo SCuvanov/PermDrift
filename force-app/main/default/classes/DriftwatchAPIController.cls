@@ -30,9 +30,10 @@ global with sharing class DriftwatchAPIController {
             String soql =
                 'SELECT Id, Rule_Name__c, Severity__c, Framework__c,' +
                 ' Rule__c, Offending_Principal__c, Offending_User_Count__c,' +
+                ' Impacted_Users__c, Technical_Cause__c,' +
                 ' Object_API_Name__c, Field_API_Name__c,' +
-                ' Detected_At__c, Scan_Run_Id__c, Status__c' +
-                ' FROM Compliance_Violation__c' +
+                ' Detected_At__c, Scan_Run_Id__c, Compliance_Scan__c, Status__c' +
+                ' FROM Driftwatch_Compliance_Violation__c' +
                 ' WHERE Status__c = \'Open\'';
 
             if (severity != null && severity != '') {
@@ -43,7 +44,7 @@ global with sharing class DriftwatchAPIController {
             }
             soql += ' ORDER BY Detected_At__c DESC LIMIT 500';
 
-            List<Compliance_Violation__c> violations = Database.query(soql);
+            List<Driftwatch_Compliance_Violation__c> violations = Database.query(soql);
             res.statusCode   = 200;
             res.responseBody = Blob.valueOf(JSON.serialize(violations));
         } catch (Exception e) {

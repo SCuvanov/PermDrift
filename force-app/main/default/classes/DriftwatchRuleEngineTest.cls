@@ -1,6 +1,21 @@
 @isTest(SeeAllData=false)
 private class DriftwatchRuleEngineTest {
 
+    @TestSetup
+    static void setupSharedPermissionArtifacts() {
+        PermissionSet ps = new PermissionSet(
+            Name = 'DW_RuleEngine_AccountPS',
+            Label = 'DW Rule Engine Account PS'
+        );
+        insert ps;
+        insert new ObjectPermissions(
+            ParentId = ps.Id,
+            SObjectType = 'Account',
+            PermissionsRead = true,
+            PermissionsViewAllRecords = true
+        );
+    }
+
     @isTest
     static void testRunScanNoRules() {
         Test.startTest();
@@ -9,9 +24,11 @@ private class DriftwatchRuleEngineTest {
 
         System.assertNotEquals(null, runId, 'Run ID should not be null');
 
-        List<Scan_Run__c> runs = [SELECT Status__c, Critical_Violations__c, Warning_Violations__c
-                                  FROM Scan_Run__c WHERE Run_Id__c = :runId];
-        System.assertEquals(1, runs.size(), 'Exactly one Scan_Run__c should be created');
+        List<Driftwatch_Compliance_Scan__c> runs = [
+            SELECT Status__c, Critical_Violations__c, Warning_Violations__c
+            FROM Driftwatch_Compliance_Scan__c WHERE Run_Id__c = :runId
+        ];
+        System.assertEquals(1, runs.size(), 'Exactly one Driftwatch_Compliance_Scan__c should be created');
         System.assertEquals('Completed', runs[0].Status__c);
         System.assertEquals(0, (Integer) runs[0].Critical_Violations__c);
         System.assertEquals(0, (Integer) runs[0].Warning_Violations__c);
@@ -19,16 +36,9 @@ private class DriftwatchRuleEngineTest {
 
     @isTest
     static void testRunScanWithViolations() {
-        PermissionSet ps = new PermissionSet(
-            Name = 'DW_Engine_Test_PS',
-            Label = 'DW Engine Test PS',
-            PermissionsManageUsers = true
-        );
-        insert ps;
-
         List<Driftwatch_Compliance_Rule__c> rules = new List<Driftwatch_Compliance_Rule__c>{
-            DriftwatchTestUtility.makeSystemRule(
-                'Engine_ManageUsers', 'ManageUsers', '', 'Critical', 'Salesforce Baseline'
+            DriftwatchTestUtility.makeObjectRule(
+                'Account', 'ViewAllRecords', '', 'Critical'
             )
         };
 
@@ -36,18 +46,18 @@ private class DriftwatchRuleEngineTest {
         String runId = DriftwatchRuleEngine.runScan('Manual', rules);
         Test.stopTest();
 
-        List<Scan_Run__c> runs = [SELECT Status__c, Critical_Violations__c
-                                  FROM Scan_Run__c WHERE Run_Id__c = :runId];
+        List<Driftwatch_Compliance_Scan__c> runs = [SELECT Status__c, Critical_Violations__c FROM Driftwatch_Compliance_Scan__c WHERE Run_Id__c = :runId];
         System.assertEquals('Completed', runs[0].Status__c);
         System.assert(runs[0].Critical_Violations__c >= 1, 'Should have at least 1 critical violation');
 
-        List<Compliance_Violation__c> violations = [
-            SELECT Rule_Name__c, Rule__c, Severity__c, Status__c
-            FROM Compliance_Violation__c
+        List<Driftwatch_Compliance_Violation__c> violations = [
+            SELECT Rule_Name__c, Rule__c, Severity__c, Status__c, Compliance_Scan__c
+            FROM Driftwatch_Compliance_Violation__c
             WHERE Scan_Run_Id__c = :runId
         ];
         System.assert(!violations.isEmpty(), 'Violations should be persisted');
         System.assertEquals('Open', violations[0].Status__c);
+        System.assertNotEquals(null, violations[0].Compliance_Scan__c, 'Violation should reference compliance scan record');
     }
 
     @isTest
@@ -56,7 +66,7 @@ private class DriftwatchRuleEngineTest {
         String runId = DriftwatchRuleEngine.runScan('Scheduled', new List<Driftwatch_Compliance_Rule__c>());
         Test.stopTest();
 
-        List<Scan_Run__c> runs = [SELECT Triggered_By__c FROM Scan_Run__c WHERE Run_Id__c = :runId];
+        List<Driftwatch_Compliance_Scan__c> runs = [SELECT Triggered_By__c FROM Driftwatch_Compliance_Scan__c WHERE Run_Id__c = :runId];
         System.assertEquals('Scheduled', runs[0].Triggered_By__c);
     }
 
@@ -73,16 +83,6 @@ private class DriftwatchRuleEngineTest {
 
     @isTest
     static void testRunScanWithAllRuleTypes() {
-        // Object permission rule
-        PermissionSet ps = new PermissionSet(Name = 'DW_AllTypes_PS', Label = 'DW AllTypes PS');
-        insert ps;
-
-        ObjectPermissions op = new ObjectPermissions(
-            ParentId = ps.Id, SObjectType = 'Account',
-            PermissionsRead = true, PermissionsViewAllRecords = true
-        );
-        insert op;
-
         List<Driftwatch_Compliance_Rule__c> rules = new List<Driftwatch_Compliance_Rule__c>{
             DriftwatchTestUtility.makeObjectRule('Account', 'ViewAllRecords', '', 'Warning'),
             DriftwatchTestUtility.makeThresholdRule(100)
@@ -92,7 +92,26 @@ private class DriftwatchRuleEngineTest {
         String runId = DriftwatchRuleEngine.runScan('API', rules);
         Test.stopTest();
 
-        Scan_Run__c run = [SELECT Status__c, Warning_Violations__c FROM Scan_Run__c WHERE Run_Id__c = :runId];
+        Driftwatch_Compliance_Scan__c run = [SELECT Status__c, Warning_Violations__c FROM Driftwatch_Compliance_Scan__c WHERE Run_Id__c = :runId];
         System.assertEquals('Completed', run.Status__c);
+    }
+
+    @isTest
+    static void scanSendsEmailWhenHierarchySettingEnabled() {
+        upsert new Driftwatch_Settings__c(
+            SetupOwnerId = UserInfo.getOrganizationId(),
+            Send_Scan_Summary_Email__c = true,
+            Notification_Emails__c = 'compliance@example.com'
+        );
+
+        Integer beforeSent = DriftwatchScanNotification.scanSummaryEmailSentCountForTests;
+        Test.startTest();
+        DriftwatchRuleEngine.runScan('Manual', new List<Driftwatch_Compliance_Rule__c>());
+        Test.stopTest();
+
+        System.assert(
+            DriftwatchScanNotification.scanSummaryEmailSentCountForTests > beforeSent,
+            'Completed scan must dispatch configured summary messaging'
+        );
     }
 }

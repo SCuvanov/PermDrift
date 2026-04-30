@@ -27,14 +27,15 @@ private class DriftwatchAPIControllerTest {
 
     @isTest
     static void testGetViolations_noFilter() {
-        Scan_Run__c run = new Scan_Run__c(
+        Driftwatch_Compliance_Scan__c run = new Driftwatch_Compliance_Scan__c(
             Run_Id__c = 'test-api-run-1', Status__c = 'Completed',
             Started_At__c = System.now(), Triggered_By__c = 'Manual'
         );
         insert run;
-        insert new Compliance_Violation__c(
+        insert new Driftwatch_Compliance_Violation__c(
             Rule_Name__c = 'Test Rule', Severity__c = 'Critical',
             Framework__c = 'SOC2', Status__c = 'Open',
+            Compliance_Scan__c = run.Id,
             Scan_Run_Id__c = 'test-api-run-1', Detected_At__c = System.now(),
             Offending_Principal__c = 'TestPS'
         );
@@ -52,14 +53,14 @@ private class DriftwatchAPIControllerTest {
 
     @isTest
     static void testGetViolations_filterBySeverity() {
-        insert new List<Compliance_Violation__c>{
-            new Compliance_Violation__c(
+        insert new List<Driftwatch_Compliance_Violation__c>{
+            new Driftwatch_Compliance_Violation__c(
                 Rule_Name__c = 'Critical Rule', Severity__c = 'Critical',
                 Framework__c = 'SOC2', Status__c = 'Open',
                 Scan_Run_Id__c = 'api-run-2', Detected_At__c = System.now(),
                 Offending_Principal__c = 'PS1'
             ),
-            new Compliance_Violation__c(
+            new Driftwatch_Compliance_Violation__c(
                 Rule_Name__c = 'Warning Rule', Severity__c = 'Warning',
                 Framework__c = 'Internal', Status__c = 'Open',
                 Scan_Run_Id__c = 'api-run-2', Detected_At__c = System.now(),
@@ -81,14 +82,14 @@ private class DriftwatchAPIControllerTest {
 
     @isTest
     static void testGetViolations_filterByFramework() {
-        insert new List<Compliance_Violation__c>{
-            new Compliance_Violation__c(
+        insert new List<Driftwatch_Compliance_Violation__c>{
+            new Driftwatch_Compliance_Violation__c(
                 Rule_Name__c = 'SOC2 Rule', Severity__c = 'Critical',
                 Framework__c = 'SOC2', Status__c = 'Open',
                 Scan_Run_Id__c = 'api-run-3', Detected_At__c = System.now(),
                 Offending_Principal__c = 'PS1'
             ),
-            new Compliance_Violation__c(
+            new Driftwatch_Compliance_Violation__c(
                 Rule_Name__c = 'HIPAA Rule', Severity__c = 'Critical',
                 Framework__c = 'HIPAA', Status__c = 'Open',
                 Scan_Run_Id__c = 'api-run-3', Detected_At__c = System.now(),

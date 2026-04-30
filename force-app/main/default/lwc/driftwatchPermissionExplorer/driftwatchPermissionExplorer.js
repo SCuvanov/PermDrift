@@ -72,10 +72,19 @@ export default class DriftwatchPermissionExplorer extends LightningElement {
     wiredCatalog(result) {
         this.wiredCatalogResponse = result;
         if (Array.isArray(result.data)) {
-            this.catalog = result.data.map((row, idx) => ({
-                ...row,
-                _rowKey: `${row.catalogTab}_${row.apexFieldApi}_${idx}`
-            }));
+            this.catalog = result.data.map((raw, idx) => {
+                const row = raw || {};
+                return {
+                    ...row,
+                    ruleCategory: row.ruleCategory ?? '',
+                    configValue: row.configValue ?? '',
+                    apexFieldApi: row.apexFieldApi ?? '',
+                    notes: row.notes ?? '',
+                    catalogTab: row.catalogTab ?? 'otherSystem',
+                    displayLabel: row.displayLabel ?? '',
+                    _rowKey: `${row.catalogTab ?? ''}_${row.apexFieldApi ?? ''}_${idx}`
+                };
+            });
         } else if (result.error) {
             this.catalog = [];
         }
@@ -123,7 +132,8 @@ export default class DriftwatchPermissionExplorer extends LightningElement {
         }
         return scoped.filter((row) => {
             const blob =
-                `${row.ruleCategory} ${row.configValue} ${row.displayLabel || ''} ${row.apexFieldApi || ''} ${row.notes}`.toLowerCase();
+                `${row.ruleCategory ?? ''} ${row.configValue ?? ''} ${row.displayLabel ?? ''} ${row.apexFieldApi ?? ''} ${row.notes ?? ''}`
+                    .toLowerCase();
             return blob.includes(this.searchKey);
         });
     }

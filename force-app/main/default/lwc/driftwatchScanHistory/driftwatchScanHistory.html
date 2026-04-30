@@ -7,7 +7,7 @@
             <template lwc:else>
                 <template lwc:if={hasError}>
                     <div class="slds-notify slds-notify_alert slds-theme_error">
-                        <p>{error.body.message}</p>
+                        <p>{wireErrorMessage}</p>
                     </div>
                 </template>
                 <template lwc:else>
@@ -22,14 +22,19 @@
                                         <div class="slds-grid slds-wrap slds-gutters_small">
                                             <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
                                                 <p class="slds-text-body_small slds-text-color_weak">Run Date</p>
-                                                <lightning-formatted-date-time
-                                                    value={row.Started_At__c}
-                                                    year="numeric"
-                                                    month="short"
-                                                    day="2-digit"
-                                                    hour="2-digit"
-                                                    minute="2-digit">
-                                                </lightning-formatted-date-time>
+                                                <template lwc:if={row.Started_At__c}>
+                                                    <lightning-formatted-date-time
+                                                        value={row.Started_At__c}
+                                                        year="numeric"
+                                                        month="short"
+                                                        day="2-digit"
+                                                        hour="2-digit"
+                                                        minute="2-digit">
+                                                    </lightning-formatted-date-time>
+                                                </template>
+                                                <template lwc:else>
+                                                    <span class="slds-text-color_weak">—</span>
+                                                </template>
                                             </div>
                                             <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
                                                 <p class="slds-text-body_small slds-text-color_weak">Triggered By</p>
@@ -57,7 +62,7 @@
                                                 label="View Violations"
                                                 title="View Violations For This Scan Run"
                                                 variant="neutral"
-                                                data-run-id={row.Run_Id__c}
+                                                data-scan-id={row.Id}
                                                 onclick={handleViewViolations}>
                                             </lightning-button>
                                         </div>

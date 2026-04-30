@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomTab xmlns="http://soap.sforce.com/2006/04/metadata">
-    <description>Driftwatch compliance violations list</description>
+    <description>Compliance violations list page</description>
     <flexiPage>Driftwatch_Violations</flexiPage>
     <label>Violations</label>
     <motif>Custom38: Camera</motif>

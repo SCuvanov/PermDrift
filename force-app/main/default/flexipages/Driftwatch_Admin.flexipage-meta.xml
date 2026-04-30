@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FlexiPage xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Driftwatch scan scheduling and notification configuration</description>
+    <flexiPageRegions>
+        <itemInstances>
+            <componentInstance>
+                <componentName>driftwatchAdmin</componentName>
+                <identifier>c_driftwatchAdmin</identifier>
+            </componentInstance>
+        </itemInstances>
+        <name>main</name>
+        <type>Region</type>
+    </flexiPageRegions>
+    <masterLabel>Driftwatch Admin</masterLabel>
+    <template>
+        <name>flexipage:defaultAppHomeTemplate</name>
+    </template>
+    <type>AppPage</type>
+</FlexiPage>
