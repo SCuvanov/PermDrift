@@ -4,6 +4,8 @@
   "version": "1.0.0",
   "description": "Salesforce App",
   "scripts": {
+    "deploy": "sf project deploy start --source-dir force-app --ignore-conflicts --wait 30",
+    "deploy:preview": "sf project deploy preview --source-dir force-app",
     "lint": "eslint **/{aura,lwc}/**/*.js",
     "test": "npm run test:unit",
     "test:unit": "sfdx-lwc-jest",

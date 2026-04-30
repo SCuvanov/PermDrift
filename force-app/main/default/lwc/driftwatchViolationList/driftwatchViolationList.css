@@ -2,6 +2,23 @@
     min-width: 160px;
 }
 
+.violation-title-cell {
+    min-width: 0;
+}
+
+.violation-record-link {
+    color: inherit;
+    font-weight: var(--slds-g-font-weight-6, inherit);
+    text-decoration: none;
+}
+
+.violation-record-link:hover,
+.violation-record-link:focus {
+    text-decoration: underline;
+    color: var(--lwc-brandTextLink, var(--slds-g-color-palette-teal-30, #0176d3));
+    outline: none;
+}
+
 .violation-list {
     list-style: none;
     margin: 0;

@@ -21,7 +21,7 @@
                     class="filter-combo slds-var-m-left_x-small">
                 </lightning-combobox>
                 <lightning-button
-                    label="Clear"
+                    label="Clear Filters"
                     variant="neutral"
                     icon-name="utility:close"
                     onclick={handleClearFilters}
@@ -32,7 +32,7 @@
 
         <div class="slds-var-p-around_small">
             <template lwc:if={isLoading}>
-                <lightning-spinner alternative-text="Loading violations..." size="medium"></lightning-spinner>
+                <lightning-spinner alternative-text="Loading Violations..." size="medium"></lightning-spinner>
             </template>
             <template lwc:else>
                 <template lwc:if={hasError}>
@@ -46,7 +46,7 @@
                             <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
                                 <lightning-combobox
                                     name="sortField"
-                                    label="Sort by"
+                                    label="Sort By"
                                     value={sortedBy}
                                     options={sortFieldOptions}
                                     onchange={handleSortFieldChange}>
@@ -67,7 +67,20 @@
                                 <li key={row.Id}>
                                     <article class="slds-box slds-theme_default slds-var-m-bottom_small">
                                         <div class="slds-grid slds-grid_align-spread slds-var-m-bottom_x-small">
-                                            <h3 class="slds-text-heading_small">{row.Rule_Name__c}</h3>
+                                            <div class="slds-col violation-title-cell">
+                                                <h3 class="slds-text-heading_small">
+                                                    <a
+                                                        href="#"
+                                                        class="violation-record-link"
+                                                        data-record-id={row.Id}
+                                                        onclick={handleOpenViolationRecord}>
+                                                        {row.Name}
+                                                    </a>
+                                                </h3>
+                                                <template lwc:if={row.Rule_Name__c}>
+                                                    <p class="slds-text-body_small slds-text-color_weak">{row.Rule_Name__c}</p>
+                                                </template>
+                                            </div>
                                             <span class={row.severityBadgeClass}>{row.Severity__c}</span>
                                         </div>
                                         <div class="slds-grid slds-wrap slds-gutters_small">
@@ -102,7 +115,7 @@
                                         <div class="slds-var-m-top_small">
                                             <lightning-button
                                                 label="Acknowledge"
-                                                title="Acknowledge this violation"
+                                                title="Acknowledge This Violation"
                                                 variant="neutral"
                                                 data-violation-id={row.Id}
                                                 onclick={handleAcknowledgeClick}>
@@ -113,17 +126,17 @@
                             </template>
                         </ul>
                         <p class="slds-text-body_small slds-var-m-top_x-small slds-text-color_weak">
-                            Showing {sortedViolations.length} violation(s)
+                            Showing {sortedViolations.length} Violation(s)
                         </p>
                     </template>
                     <template lwc:else>
                         <div class="slds-align_absolute-center slds-var-p-vertical_large slds-text-align_center">
                             <lightning-icon icon-name="utility:check" size="large" variant="success"></lightning-icon>
                             <div class="slds-var-m-top_medium">
-                                <p class="slds-text-heading_medium">No violations found</p>
+                                <p class="slds-text-heading_medium">No Violations Found</p>
                                 <p class="slds-text-body_regular">
-                                    <template lwc:if={hasActiveFilters}>No violations match the current filters.</template>
-                                    <template lwc:else>Run a scan to detect compliance violations.</template>
+                                    <template lwc:if={hasActiveFilters}>No Violations Match The Current Filters.</template>
+                                    <template lwc:else>Run A Scan To Detect Compliance Violations.</template>
                                 </p>
                             </div>
                         </div>
@@ -139,7 +152,7 @@
             <div class="slds-modal__container">
                 <header class="slds-modal__header">
                     <label class="slds-grid slds-grid_vertical-align-center">
-                        <span class="slds-assistive-text">Close dialog</span>
+                        <span class="slds-assistive-text">Close Dialog</span>
                         <lightning-button-icon
                             icon-name="utility:close"
                             variant="bare-inverse"
@@ -153,12 +166,13 @@
                 </header>
                 <div class="slds-modal__content slds-var-p-around_medium">
                     <p class="slds-var-m-bottom_small">
+                        <strong>Violation:</strong> {selectedViolation.Name}<br/>
                         <strong>Rule:</strong> {selectedViolation.Rule_Name__c}<br/>
                         <strong>Principal:</strong> {selectedViolation.Offending_Principal__c}
                     </p>
                     <lightning-textarea
                         label="Resolution Notes"
-                        placeholder="Describe why this violation is accepted or how it will be remediated..."
+                        placeholder="Describe Why This Violation Is Accepted Or How It Will Be Remediated..."
                         value={acknowledgeNotes}
                         onchange={handleNotesChange}
                         max-length="32768">

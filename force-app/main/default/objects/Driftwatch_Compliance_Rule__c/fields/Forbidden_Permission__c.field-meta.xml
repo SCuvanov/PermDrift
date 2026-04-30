@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
     <fullName>Forbidden_Permission__c</fullName>
-    <description>The permission that is forbidden. Examples: ModifyAllRecords, ViewAllData, ManageUsers, Read, Edit. Use MAX_PERMISSION_SETS:N for threshold rules.</description>
+    <description>For system rules: PermissionSet permission field API (e.g. PermissionsManageUsers, PermissionsViewAllData). Object/field rules: ObjectPermissions/FieldPermissions column API (PermissionsRead, PermissionsEdit, …). Threshold: MAX_PERMISSION_SETS:N. Legacy suffix-only values (ManageUsers without the Permissions prefix) are still evaluated.</description>
     <externalId>false</externalId>
     <label>Forbidden Permission</label>
     <length>255</length>

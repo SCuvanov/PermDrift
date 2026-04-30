@@ -1,24 +1,72 @@
 import { LightningElement, wire, track } from 'lwc';
 import getPermissionCatalog from '@salesforce/apex/DriftwatchLWCController.getPermissionCatalog';
 
-const COLUMNS = [
-    { label: 'Category', fieldName: 'ruleCategory', type: 'text', initialWidth: 200 },
+/** Must match catalogTab strings from DriftwatchLWCController. */
+const TAB_DEFS = [
     {
-        label: 'Forbidden permission value',
-        fieldName: 'configValue',
+        value: 'globalData',
+        label: 'Global Data Access',
+        help: 'Org-wide visibility beyond a single object (e.g. View All Data, Modify All Data). Use these when the risk is breadth of access, not one object\'s CRUD.'
+    },
+    {
+        value: 'userAccess',
+        label: 'Users, Roles & Access',
+        help: 'User administration, permission sets/profiles linkage, roles, sharing, passwords, login, monitoring, delegation.'
+    },
+    {
+        value: 'setupPlatform',
+        label: 'Setup & Platform',
+        help: 'Customization, Apex, metadata, packaging, sandboxes, certificates, org configuration surfaces.'
+    },
+    {
+        value: 'appsConnectivity',
+        label: 'Apps & Integration',
+        help: 'API usage, dashboards/reports authoring, Lightning, Omnichannel tooling, messaging, broader app behavior.'
+    },
+    {
+        value: 'otherSystem',
+        label: 'Other System',
+        help: 'Boolean PermissionSet toggles present in your org that are not in the curated groups above.'
+    },
+    {
+        value: 'objectField',
+        label: 'Object & Field (CRUD/FLS)',
+        help: 'Read / Edit / Delete / View All Records scoped to Object API Name (and optionally Field API Name)—not global View All Data.'
+    },
+    {
+        value: 'threshold',
+        label: 'Threshold',
+        help: 'MAX_PERMISSION_SETS:N counting custom permission-set assignments per user.'
+    }
+];
+
+const COLUMNS = [
+    {
+        label: 'Permission (Salesforce)',
+        fieldName: 'displayLabel',
         type: 'text',
         wrapText: true,
         initialWidth: 220
     },
-    { label: 'Salesforce field API', fieldName: 'apexFieldApi', type: 'text', initialWidth: 220 },
-    { label: 'How to configure', fieldName: 'notes', type: 'text', wrapText: true }
+    { label: 'Category', fieldName: 'ruleCategory', type: 'text', initialWidth: 160 },
+    {
+        label: 'Forbidden Permission Value',
+        fieldName: 'apexFieldApi',
+        type: 'text',
+        wrapText: true,
+        initialWidth: 260
+    },
+    { label: 'How To Configure', fieldName: 'notes', type: 'text', wrapText: true }
 ];
 
 export default class DriftwatchPermissionExplorer extends LightningElement {
     columns = COLUMNS;
+
     wiredCatalogResponse;
     catalog = [];
     @track searchKey = '';
+    /** Active catalogTab key — see TAB_DEFS. */
+    selectedTab = 'globalData';
 
     @wire(getPermissionCatalog)
     wiredCatalog(result) {
@@ -26,7 +74,7 @@ export default class DriftwatchPermissionExplorer extends LightningElement {
         if (Array.isArray(result.data)) {
             this.catalog = result.data.map((row, idx) => ({
                 ...row,
-                _rowKey: `${row.ruleCategory}_${row.configValue}_${idx}`
+                _rowKey: `${row.catalogTab}_${row.apexFieldApi}_${idx}`
             }));
         } else if (result.error) {
             this.catalog = [];
@@ -37,12 +85,45 @@ export default class DriftwatchPermissionExplorer extends LightningElement {
         this.searchKey = (event.target.value || '').trim().toLowerCase();
     }
 
-    get filteredRows() {
-        if (!this.catalog.length || !this.searchKey) {
-            return this.catalog;
+    handleTabClick(event) {
+        const v = event.currentTarget?.dataset?.value;
+        if (v) {
+            this.selectedTab = v;
         }
-        return this.catalog.filter((row) => {
-            const blob = `${row.ruleCategory} ${row.configValue} ${row.apexFieldApi} ${row.notes}`.toLowerCase();
+    }
+
+    get tabButtons() {
+        return TAB_DEFS.map((t) => {
+            const tabCount = this.catalog.filter((r) => r.catalogTab === t.value).length;
+            return {
+                ...t,
+                tabCount,
+                tabCountFormatted: `${t.label} (${tabCount})`,
+                variant: this.selectedTab === t.value ? 'brand' : 'neutral'
+            };
+        });
+    }
+
+    get activeTabHelp() {
+        const def = TAB_DEFS.find((t) => t.value === this.selectedTab);
+        return def ? def.help : '';
+    }
+
+    get scopedRows() {
+        return this.catalog.filter((r) => r.catalogTab === this.selectedTab);
+    }
+
+    /**
+     * Rows for the lightning-datatable: current tab plus optional global search filter.
+     */
+    get filteredRows() {
+        const scoped = this.scopedRows;
+        if (!this.searchKey) {
+            return scoped;
+        }
+        return scoped.filter((row) => {
+            const blob =
+                `${row.ruleCategory} ${row.configValue} ${row.displayLabel || ''} ${row.apexFieldApi || ''} ${row.notes}`.toLowerCase();
             return blob.includes(this.searchKey);
         });
     }
@@ -64,10 +145,12 @@ export default class DriftwatchPermissionExplorer extends LightningElement {
     }
 
     get totalCountLabel() {
-        const n = this.catalog.length;
-        if (this.searchKey && this.filteredRows.length !== n) {
-            return `${this.filteredRows.length} of ${n} row(s)`;
+        const total = this.catalog.length;
+        const inTab = this.scopedRows.length;
+        const shown = this.filteredRows.length;
+        if (this.searchKey) {
+            return `${shown} Of ${inTab} In This Tab · ${total} Total`;
         }
-        return `${n} row(s)`;
+        return `${inTab} Row(s) In Tab · ${total} Total`;
     }
 }

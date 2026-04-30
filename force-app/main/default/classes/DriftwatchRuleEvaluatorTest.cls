@@ -29,6 +29,32 @@ private class DriftwatchRuleEvaluatorTest {
     }
 
     @isTest
+    static void testEvaluateSystemPermission_fullApiName_equivalentToSuffix() {
+        PermissionSet ps = new PermissionSet(
+            Name = 'DW_Test_FullApi_PS',
+            Label = 'DW Test Full Api PS',
+            PermissionsManageUsers = true
+        );
+        insert ps;
+
+        Driftwatch_Compliance_Rule__c rule = DriftwatchTestUtility.makeSystemRule(
+            'Test_ManageUsers_FullApi', 'PermissionsManageUsers', '', 'Critical', 'Salesforce Baseline'
+        );
+
+        Test.startTest();
+        List<Compliance_Violation__c> violations = DriftwatchRuleEvaluator.evaluate(rule, 'test-run-fullapi');
+        Test.stopTest();
+
+        Boolean found = false;
+        for (Compliance_Violation__c v : violations) {
+            if (v.Offending_Principal__c == 'DW_Test_FullApi_PS') {
+                found = true;
+            }
+        }
+        System.assert(found, 'Full PermissionsManageUsers value should match PermissionSet.ManageUsers');
+    }
+
+    @isTest
     static void testEvaluateSystemPermission_allowed() {
         PermissionSet ps = new PermissionSet(
             Name = 'DW_Allowed_ManageUsers_PS',

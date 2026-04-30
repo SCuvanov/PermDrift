@@ -7,6 +7,14 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
+.howto-accordion lightning-accordion-section {
+    --slds-c-accordion-section-spacing-inline-start: 0;
+}
+
+.howto-content code {
+    font-size: 0.8125rem;
+}
+
 .slds-badge.slds-theme_error {
     background-color: #c23934;
     color: #ffffff;
@@ -21,4 +29,17 @@
     padding: 0.125rem 0.5rem;
     border-radius: 0.875rem;
     font-size: 0.75rem;
+}
+
+.rule-name-link {
+    color: inherit;
+    font-weight: var(--slds-g-font-weight-6, inherit);
+    text-decoration: none;
+}
+
+.rule-name-link:hover,
+.rule-name-link:focus {
+    text-decoration: underline;
+    color: var(--lwc-brandTextLink, var(--slds-g-color-palette-teal-30, #0176d3));
+    outline: none;
 }

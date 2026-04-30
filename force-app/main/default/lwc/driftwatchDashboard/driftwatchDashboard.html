@@ -17,8 +17,8 @@
                             <p class="slds-page-header__name-meta">
                                 Permission Compliance Monitor
                                 <template lwc:if={latestScan}>
-                                    &nbsp;&bull;&nbsp;Last scan: {formattedLastScanTime}
-                                    &nbsp;&bull;&nbsp;Triggered by: {latestScan.Triggered_By__c}
+                                    &nbsp;&bull;&nbsp;Last Scan: {formattedLastScanTime}
+                                    &nbsp;&bull;&nbsp;Triggered By: {latestScan.Triggered_By__c}
                                 </template>
                             </p>
                         </div>
@@ -42,7 +42,7 @@
 
         <!-- Spinner overlay -->
         <template lwc:if={isScanning}>
-            <lightning-spinner alternative-text="Running scan..." size="medium"></lightning-spinner>
+            <lightning-spinner alternative-text="Running Scan..." size="medium"></lightning-spinner>
         </template>
 
         <!-- Summary tiles -->
@@ -51,14 +51,14 @@
                 <div class="slds-box slds-theme_shade tile-critical">
                     <p class="slds-text-heading_small slds-var-m-bottom_x-small">Critical Violations</p>
                     <p class="slds-text-heading_large tile-count-critical">{criticalCount}</p>
-                    <p class="slds-text-body_small">Open violations requiring immediate attention</p>
+                    <p class="slds-text-body_small">Open Violations Requiring Immediate Attention</p>
                 </div>
             </div>
             <div class="slds-col slds-size_1-of-3">
                 <div class="slds-box slds-theme_shade tile-warning">
                     <p class="slds-text-heading_small slds-var-m-bottom_x-small">Warning Violations</p>
                     <p class="slds-text-heading_large tile-count-warning">{warningCount}</p>
-                    <p class="slds-text-body_small">Open violations to review and remediate</p>
+                    <p class="slds-text-body_small">Open Violations To Review And Remediate</p>
                 </div>
             </div>
             <div class="slds-col slds-size_1-of-3">
@@ -69,12 +69,12 @@
                             <span class={scanStatusClass}>{latestScan.Status__c}</span>
                         </template>
                         <template lwc:else>
-                            <span class="slds-text-color_weak">No scans yet</span>
+                            <span class="slds-text-color_weak">No Scans Yet</span>
                         </template>
                     </p>
                     <p class="slds-text-body_small">
                         <template lwc:if={latestScan}>
-                            {latestScan.Total_Rules_Evaluated__c} rules evaluated
+                            {latestScan.Total_Rules_Evaluated__c} Rules Evaluated
                         </template>
                     </p>
                 </div>

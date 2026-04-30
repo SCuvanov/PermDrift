@@ -3,7 +3,7 @@
     <apiVersion>66.0</apiVersion>
     <isExposed>true</isExposed>
     <masterLabel>Driftwatch Permission Explorer</masterLabel>
-    <description>Reference table of Forbidden Permission values for Compliance Rule configuration.</description>
+    <description>Reference Table Of Forbidden Permission Values For Compliance Rule Configuration.</description>
     <targets>
         <target>lightning__AppPage</target>
         <target>lightning__Tab</target>

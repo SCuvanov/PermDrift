@@ -200,6 +200,10 @@
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <tabVisibilities>
+        <tab>Compliance_Violation__c</tab>
+        <visibility>Hidden</visibility>
+    </tabVisibilities>
+    <tabVisibilities>
         <tab>Driftwatch_Compliance_Rule__c</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>

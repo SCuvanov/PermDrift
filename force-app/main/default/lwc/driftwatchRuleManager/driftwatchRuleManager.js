@@ -106,8 +106,8 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
             if (inserted > 0) {
                 this.dispatchEvent(
                     new ShowToastEvent({
-                        title: 'Defaults installed',
-                        message: `${inserted} compliance rule(s) loaded from package.`,
+                        title: 'Defaults Installed',
+                        message: `${inserted} Compliance Rule(s) Loaded From Package.`,
                         variant: 'success'
                     })
                 );
@@ -115,9 +115,9 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
             } else {
                 this.dispatchEvent(
                     new ShowToastEvent({
-                        title: 'No changes',
+                        title: 'No Changes',
                         message:
-                            'Your org already has Compliance Rule records, or bundled JSON is unavailable.',
+                            'Your Org Already Has Compliance Rule Records, Or Bundled JSON Is Unavailable.',
                         variant: 'info'
                     })
                 );
@@ -125,7 +125,7 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
         } catch (e) {
             this.dispatchEvent(
                 new ShowToastEvent({
-                    title: 'Install failed',
+                    title: 'Install Failed',
                     message: e.body && e.body.message ? e.body.message : e.message,
                     variant: 'error'
                 })
@@ -145,19 +145,34 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
             this.dispatchEvent(
                 new ShowToastEvent({
                     title: 'Copied',
-                    message: `Rule code: ${code}`,
+                    message: `Rule Code: ${code}`,
                     variant: 'success'
                 })
             );
         } catch {
             this.dispatchEvent(
                 new ShowToastEvent({
-                    title: 'Rule code',
+                    title: 'Rule Code',
                     message: code,
                     variant: 'info'
                 })
             );
         }
+    }
+
+    handleOpenRule(event) {
+        event.preventDefault();
+        const recordId = event.currentTarget.dataset.recordId;
+        if (!recordId) {
+            return;
+        }
+        this[NavigationMixin.Navigate]({
+            type: 'standard__recordPage',
+            attributes: {
+                recordId,
+                actionName: 'view'
+            }
+        });
     }
 
     handleAddNewRule() {

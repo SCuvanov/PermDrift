@@ -54,17 +54,24 @@ export default class DriftwatchDashboard extends LightningElement {
                 this.dispatchEvent(
                     new ShowToastEvent({
                         title: 'Scan Complete',
-                        message: `Scan ${runId} completed successfully.`,
+                        message: `Scan ${runId} Completed Successfully.`,
                         variant: 'success'
                     })
                 );
                 return refreshApex(this.wiredScansResult);
             })
+            .then(() => {
+                const v = this.template.querySelector('c-driftwatch-violation-list');
+                if (v && typeof v.refreshViolations === 'function') {
+                    return v.refreshViolations();
+                }
+                return Promise.resolve();
+            })
             .catch((error) => {
                 this.dispatchEvent(
                     new ShowToastEvent({
                         title: 'Scan Failed',
-                        message: error.body ? error.body.message : 'An error occurred.',
+                        message: error.body ? error.body.message : 'An Error Occurred.',
                         variant: 'error'
                     })
                 );
@@ -80,5 +87,9 @@ export default class DriftwatchDashboard extends LightningElement {
 
     handleViolationUpdated() {
         refreshApex(this.wiredScansResult);
+        const v = this.template.querySelector('c-driftwatch-violation-list');
+        if (v && typeof v.refreshViolations === 'function') {
+            void v.refreshViolations();
+        }
     }
 }

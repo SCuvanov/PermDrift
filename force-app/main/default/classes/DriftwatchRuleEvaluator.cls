@@ -2,6 +2,54 @@ public with sharing class DriftwatchRuleEvaluator {
 
     private static final String PREFIX = 'Permissions';
 
+    /** SOQL-safe PermissionSet / ObjectPermissions / FieldPermissions boolean column name. */
+    private static String permissionSoqlApiName(String forbidden) {
+        if (forbidden == null) {
+            return null;
+        }
+        String trimmed = forbidden.trim();
+        Integer pl = PREFIX.length();
+        if (trimmed.length() >= pl && trimmed.substring(0, pl).equalsIgnoreCase(PREFIX)) {
+            return trimmed;
+        }
+        return PREFIX + trimmed;
+    }
+
+    private static final String ENTITY_FIELD_PERMISSIONS = 'FieldPermissions';
+    private static final String ENTITY_OBJECT_PERMISSIONS = 'ObjectPermissions';
+    private static final String ENTITY_PERMISSION_SET = 'PermissionSet';
+
+    /** Resolve entity + permission column via describe map (lowercase keys). */
+    private static String canonicalFieldApi(String entityApiName, String apiCandidate) {
+        if (String.isBlank(apiCandidate) || String.isBlank(entityApiName)) {
+            return null;
+        }
+        Schema.SObjectType typ = Schema.getGlobalDescribe().get(entityApiName);
+        if (typ == null) {
+            return null;
+        }
+        Schema.SObjectField f = typ.getDescribe().fields.getMap().get(apiCandidate.trim().toLowerCase());
+        return f != null ? f.getDescribe().getName() : null;
+    }
+
+    private static List<Compliance_Violation__c> skipUnavailablePermissionField(
+        Driftwatch_Compliance_Rule__c rule,
+        String entityKind,
+        String permFieldRequested
+    ) {
+        System.debug(
+            LoggingLevel.WARN,
+            'DriftwatchRuleEvaluator[' +
+                rule.Rule_Code__c +
+                ']: Forbidden field not available on this org (' +
+                entityKind +
+                '): ' +
+                permFieldRequested +
+                '. Rule skipped — deactivate this rule or change edition.'
+        );
+        return new List<Compliance_Violation__c>();
+    }
+
     public static List<Compliance_Violation__c> evaluate(Driftwatch_Compliance_Rule__c rule, String scanRunId) {
         String forbidden = rule.Forbidden_Permission__c;
         if (forbidden == null) {
@@ -115,7 +163,11 @@ public with sharing class DriftwatchRuleEvaluator {
         Set<String> blockedRoles    = parseCSV(rule.Blocked_Roles__c);
         Set<String> blockedUsers    = parseCSV(rule.Blocked_Users__c);
         String fieldRef  = rule.Object_API_Name__c + '.' + rule.Field_API_Name__c;
-        String permField = PREFIX + rule.Forbidden_Permission__c;
+        String requested = permissionSoqlApiName(rule.Forbidden_Permission__c);
+        String permField = canonicalFieldApi(ENTITY_FIELD_PERMISSIONS, requested);
+        if (permField == null) {
+            return skipUnavailablePermissionField(rule, 'FieldPermissions', requested);
+        }
 
         String soql =
             'SELECT ParentId, Parent.Name, Parent.IsOwnedByProfile, Parent.Profile.Name,' +
@@ -172,7 +224,11 @@ public with sharing class DriftwatchRuleEvaluator {
         Set<String> blockedProfiles = parseCSV(rule.Blocked_Profiles__c);
         Set<String> blockedRoles    = parseCSV(rule.Blocked_Roles__c);
         Set<String> blockedUsers    = parseCSV(rule.Blocked_Users__c);
-        String permField = PREFIX + rule.Forbidden_Permission__c;
+        String requested = permissionSoqlApiName(rule.Forbidden_Permission__c);
+        String permField = canonicalFieldApi(ENTITY_OBJECT_PERMISSIONS, requested);
+        if (permField == null) {
+            return skipUnavailablePermissionField(rule, 'ObjectPermissions', requested);
+        }
 
         String soql =
             'SELECT ParentId, Parent.Name, Parent.IsOwnedByProfile, Parent.Profile.Name,' +
@@ -213,7 +269,7 @@ public with sharing class DriftwatchRuleEvaluator {
         return violations;
     }
 
-    // System permission check â€” includes profile-backed permission sets
+    // System permission check — includes profile-backed permission sets
     private static List<Compliance_Violation__c> evaluateSystemPermission(
         Driftwatch_Compliance_Rule__c rule, String scanRunId
     ) {
@@ -226,7 +282,11 @@ public with sharing class DriftwatchRuleEvaluator {
         Set<String> blockedProfiles = parseCSV(rule.Blocked_Profiles__c);
         Set<String> blockedRoles    = parseCSV(rule.Blocked_Roles__c);
         Set<String> blockedUsers    = parseCSV(rule.Blocked_Users__c);
-        String permField = PREFIX + rule.Forbidden_Permission__c;
+        String requested = permissionSoqlApiName(rule.Forbidden_Permission__c);
+        String permField = canonicalFieldApi(ENTITY_PERMISSION_SET, requested);
+        if (permField == null) {
+            return skipUnavailablePermissionField(rule, 'PermissionSet', requested);
+        }
 
         String soql =
             'SELECT Id, Name, IsOwnedByProfile, Profile.Name' +

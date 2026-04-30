@@ -5,27 +5,48 @@
         </div>
         <div class="slds-var-p-around_small">
             <template lwc:if={isLoading}>
-                <lightning-spinner alternative-text="Loading permission catalog" size="medium"></lightning-spinner>
+                <lightning-spinner alternative-text="Loading Permission Catalog" size="medium"></lightning-spinner>
             </template>
             <template lwc:elseif={catalogError}>
                 <div class="slds-notify slds-notify_alert slds-theme_error">
-                    <p>Could not load the permission catalog.</p>
+                    <p>Could Not Load The Permission Catalog.</p>
                 </div>
             </template>
             <template lwc:else>
                 <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_small">
-                    Values for the <strong>Forbidden Permission</strong> field on <strong>Driftwatch Compliance Rule</strong> records. System permissions come from your org’s PermissionSet schema; object and field rules use the same suffix on ObjectPermissions and FieldPermissions.
+                    Full <strong>Forbidden Permission</strong> Values (<code>Permissions*</code> Or
+                    <code>MAX_PERMISSION_SETS:N</code>) For <strong>Driftwatch Compliance Rule</strong> Records.
+                    Use The Tabs To Separate <strong>Org-Wide Data Access</strong> From <strong>User Administration</strong>, Setup,
+                    App Integration, And <strong>Per-Object CRUD/FLS</strong>. Labels Come From Salesforce When Available.
                 </p>
+
+                <div class="explorer-tabs slds-var-m-bottom_small" role="tablist" aria-label="Permission Catalog Type">
+                    <lightning-button-group>
+                        <template for:each={tabButtons} for:item="tab">
+                            <lightning-button
+                                key={tab.value}
+                                data-value={tab.value}
+                                label={tab.tabCountFormatted}
+                                title={tab.help}
+                                variant={tab.variant}
+                                onclick={handleTabClick}>
+                            </lightning-button>
+                        </template>
+                    </lightning-button-group>
+                </div>
+                <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_small">{activeTabHelp}</p>
+
                 <div class="slds-form-element slds-var-m-bottom_small">
-                    <label class="slds-form-element__label" for="perm-filter">Filter</label>
+                    <label class="slds-form-element__label" for="perm-filter">Filter This Tab</label>
                     <div class="slds-form-element__control">
                         <input
                             id="perm-filter"
                             type="search"
                             class="slds-input"
-                            placeholder="Search category, value, API name, or notes"
+                            placeholder="Search Label, Forbidden Value, Or Notes"
                             autocomplete="off"
-                            oninput={handleSearch} />
+                            oninput={handleSearch}
+                        />
                     </div>
                 </div>
                 <template lwc:if={hasRows}>
@@ -40,7 +61,9 @@
                     </div>
                 </template>
                 <template lwc:else>
-                    <p class="slds-text-body_regular slds-text-color_weak">No rows match your filter.</p>
+                    <p class="slds-text-body_regular slds-text-color_weak">
+                        No Rows In This Tab Match Your Filter. Try Another Tab Or Clear The Filter.
+                    </p>
                 </template>
             </template>
         </div>

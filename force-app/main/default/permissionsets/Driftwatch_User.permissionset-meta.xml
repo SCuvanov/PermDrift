@@ -43,6 +43,10 @@
         <viewAllRecords>false</viewAllRecords>
     </objectPermissions>
     <tabSettings>
+        <tab>Compliance_Violation__c</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+    <tabSettings>
         <tab>Driftwatch_Compliance_Rule__c</tab>
         <visibility>Visible</visibility>
     </tabSettings>

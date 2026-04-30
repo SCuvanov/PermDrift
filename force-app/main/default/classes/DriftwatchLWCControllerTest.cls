@@ -104,6 +104,12 @@ private class DriftwatchLWCControllerTest {
         Compliance_Violation__c updated = [SELECT Status__c, Resolution_Notes__c FROM Compliance_Violation__c WHERE Id = :v.Id];
         System.assertEquals('Acknowledged', updated.Status__c);
         System.assertEquals('Reviewed and accepted risk', updated.Resolution_Notes__c);
+
+        System.assertEquals(
+            2,
+            DriftwatchLWCController.getViolations(null, null, null).size(),
+            'Acknowledged violations must not appear in the dashboard list'
+        );
     }
 
     @isTest
@@ -135,17 +141,37 @@ private class DriftwatchLWCControllerTest {
 
         System.assert(rows.size() > 5, 'Catalog should include system PermissionSet fields plus object/field rows');
 
+        Integer globalCount = 0;
+        Integer userAccessCount = 0;
         Boolean foundThreshold = false;
-        Boolean foundManageUsers = false;
+        Boolean viewAllDataGloballyGrouped = false;
+        Boolean modifyAllRecordsObjectTab = false;
         for (DriftwatchLWCController.PermissionCatalogRow r : rows) {
             if (r.configValue == 'MAX_PERMISSION_SETS:N') {
                 foundThreshold = true;
+                System.assertEquals('threshold', r.catalogTab);
             }
-            if (r.ruleCategory == 'System permission' && r.configValue == 'ManageUsers') {
-                foundManageUsers = true;
+            if ('globalData'.equals(r.catalogTab)) {
+                globalCount++;
+            }
+            if ('userAccess'.equals(r.catalogTab)) {
+                userAccessCount++;
+            }
+            if (r.ruleCategory == 'System permission' && r.configValue == 'PermissionsViewAllData') {
+                viewAllDataGloballyGrouped = true;
+                System.assertEquals('globalData', r.catalogTab);
+                System.assert(String.isNotBlank(r.displayLabel), 'Explorer should expose describe labels');
+                System.assertEquals('PermissionsViewAllData', r.apexFieldApi);
+            }
+            if (r.configValue == 'PermissionsModifyAllRecords' && r.ruleCategory == 'Object or field permission') {
+                modifyAllRecordsObjectTab = true;
+                System.assertEquals('objectField', r.catalogTab);
             }
         }
         System.assert(foundThreshold, 'Should document MAX_PERMISSION_SETS:N threshold pattern');
-        System.assert(foundManageUsers, 'Catalog should include ManageUsers when present in org schema');
+        System.assert(globalCount > 0, 'Global data tab must list at least one org-wide privilege from PermissionSet schema');
+        System.assert(userAccessCount > 0, 'User access tab must list curated user/admin privileges present in schema');
+        System.assert(modifyAllRecordsObjectTab, 'Object-level Modify All Records belongs on object-field tab');
+        System.assert(viewAllDataGloballyGrouped, 'Org should expose PermissionsViewAllData on PermissionSet schema');
     }
 }

@@ -1,3 +1,10 @@
 .table-wrap {
     overflow-x: auto;
 }
+
+.explorer-tabs lightning-button-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--slds-spacing-xx-small);
+    row-gap: var(--slds-spacing-xx-small);
+}

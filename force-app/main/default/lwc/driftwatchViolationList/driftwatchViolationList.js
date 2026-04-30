@@ -1,10 +1,11 @@
 import { LightningElement, api, track, wire } from 'lwc';
+import { NavigationMixin } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { refreshApex } from '@salesforce/apex';
 import getViolations from '@salesforce/apex/DriftwatchLWCController.getViolations';
 import acknowledgeViolation from '@salesforce/apex/DriftwatchLWCController.acknowledgeViolation';
 
-export default class DriftwatchViolationList extends LightningElement {
+export default class DriftwatchViolationList extends NavigationMixin(LightningElement) {
     @api scanRunId;
     @track severityFilter = '';
     @track frameworkFilter = '';
@@ -17,13 +18,30 @@ export default class DriftwatchViolationList extends LightningElement {
 
     wiredViolationsResult;
 
+    /**
+     * Wire skips the server request when any reactive param is undefined.
+     * Parent may omit scan-run-id until a history row is chosen — normalize to '' so getViolations always runs.
+     */
+    get normalizedScanRunId() {
+        return this.scanRunId == null || this.scanRunId === '' ? '' : this.scanRunId;
+    }
+
     @wire(getViolations, {
-        scanRunId: '$scanRunId',
+        scanRunId: '$normalizedScanRunId',
         severity: '$severityFilter',
         framework: '$frameworkFilter'
     })
     wiredViolations(result) {
         this.wiredViolationsResult = result;
+    }
+
+    /** Parent may call after Run Scan so the list reloads (same wire params keep old data otherwise). */
+    @api
+    refreshViolations() {
+        if (this.wiredViolationsResult) {
+            return refreshApex(this.wiredViolationsResult);
+        }
+        return Promise.resolve();
     }
 
     get violations() {
@@ -74,6 +92,7 @@ export default class DriftwatchViolationList extends LightningElement {
         return [
             { label: 'Detected At', value: 'Detected_At__c' },
             { label: 'Rule Name', value: 'Rule_Name__c' },
+            { label: 'Violation Number', value: 'Name' },
             { label: 'Severity', value: 'Severity__c' },
             { label: 'Framework', value: 'Framework__c' },
             { label: 'Offending Principal', value: 'Offending_Principal__c' },
@@ -90,7 +109,14 @@ export default class DriftwatchViolationList extends LightningElement {
     }
 
     get isLoading() {
-        return !this.wiredViolationsResult;
+        const r = this.wiredViolationsResult;
+        if (!r) {
+            return true;
+        }
+        if (r.error) {
+            return false;
+        }
+        return r.data === undefined;
     }
 
     get hasError() {
@@ -106,7 +132,11 @@ export default class DriftwatchViolationList extends LightningElement {
     }
 
     get hasActiveFilters() {
-        return this.severityFilter || this.frameworkFilter || this.scanRunId;
+        return !!(
+            this.severityFilter ||
+            this.frameworkFilter ||
+            (this.scanRunId != null && this.scanRunId !== '')
+        );
     }
 
     get severityOptions() {
@@ -148,6 +178,21 @@ export default class DriftwatchViolationList extends LightningElement {
         this.sortedDirection = event.detail.value;
     }
 
+    handleOpenViolationRecord(event) {
+        event.preventDefault();
+        const recordId = event.currentTarget.dataset.recordId;
+        if (!recordId) {
+            return;
+        }
+        this[NavigationMixin.Navigate]({
+            type: 'standard__recordPage',
+            attributes: {
+                recordId,
+                actionName: 'view'
+            }
+        });
+    }
+
     handleAcknowledgeClick(event) {
         const id = event.currentTarget.dataset.violationId;
         const row = this.violations.find((v) => v.Id === id);
@@ -179,7 +224,7 @@ export default class DriftwatchViolationList extends LightningElement {
                 this.dispatchEvent(
                     new ShowToastEvent({
                         title: 'Violation Acknowledged',
-                        message: `"${this.selectedViolation.Rule_Name__c}" has been acknowledged.`,
+                        message: `"${this.selectedViolation.Rule_Name__c}" Has Been Acknowledged.`,
                         variant: 'success'
                     })
                 );
@@ -191,7 +236,7 @@ export default class DriftwatchViolationList extends LightningElement {
                 this.dispatchEvent(
                     new ShowToastEvent({
                         title: 'Error',
-                        message: error.body ? error.body.message : 'Failed to acknowledge violation.',
+                        message: error.body ? error.body.message : 'Failed To Acknowledge Violation.',
                         variant: 'error'
                     })
                 );

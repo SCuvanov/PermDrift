@@ -2,7 +2,7 @@
     <lightning-card title="Scan History" icon-name="utility:event">
         <div class="slds-var-p-around_small">
             <template lwc:if={isLoading}>
-                <lightning-spinner alternative-text="Loading scan history..." size="medium"></lightning-spinner>
+                <lightning-spinner alternative-text="Loading Scan History..." size="medium"></lightning-spinner>
             </template>
             <template lwc:else>
                 <template lwc:if={hasError}>
@@ -13,7 +13,7 @@
                 <template lwc:else>
                     <template lwc:if={hasHistory}>
                         <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_small">
-                            Use View Violations on a run to filter violations to that scan.
+                            Use View Violations On A Run To Filter Violations To That Scan.
                         </p>
                         <ul class="scan-history-list">
                             <template for:each={scanHistory} for:item="row">
@@ -55,7 +55,7 @@
                                         <div class="slds-var-m-top_small">
                                             <lightning-button
                                                 label="View Violations"
-                                                title="View violations for this scan run"
+                                                title="View Violations For This Scan Run"
                                                 variant="neutral"
                                                 data-run-id={row.Run_Id__c}
                                                 onclick={handleViewViolations}>
@@ -70,8 +70,8 @@
                         <div class="slds-align_absolute-center slds-var-p-vertical_large slds-text-align_center">
                             <lightning-icon icon-name="utility:event" size="large"></lightning-icon>
                             <div class="slds-var-m-top_medium">
-                                <p class="slds-text-heading_medium">No scan history yet</p>
-                                <p class="slds-text-body_regular">Run a scan from the Dashboard to see results here.</p>
+                                <p class="slds-text-heading_medium">No Scan History Yet</p>
+                                <p class="slds-text-body_regular">Run A Scan From The Dashboard To See Results Here.</p>
                             </div>
                         </div>
                     </template>
