@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Rule_Code__c</fullName>
+    <caseSensitive>false</caseSensitive>
+    <description>Stable code for this rule (used for upsert when loading defaults). Mirrors prior Custom Metadata DeveloperName.</description>
+    <externalId>true</externalId>
+    <label>Rule Code</label>
+    <length>80</length>
+    <required>true</required>
+    <trackHistory>true</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Text</type>
+    <unique>true</unique>
+</CustomField>

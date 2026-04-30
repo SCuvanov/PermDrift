@@ -1,0 +1,82 @@
+<template>
+    <lightning-card title="Scan History" icon-name="utility:event">
+        <div class="slds-var-p-around_small">
+            <template lwc:if={isLoading}>
+                <lightning-spinner alternative-text="Loading scan history..." size="medium"></lightning-spinner>
+            </template>
+            <template lwc:else>
+                <template lwc:if={hasError}>
+                    <div class="slds-notify slds-notify_alert slds-theme_error">
+                        <p>{error.body.message}</p>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <template lwc:if={hasHistory}>
+                        <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_small">
+                            Use View Violations on a run to filter violations to that scan.
+                        </p>
+                        <ul class="scan-history-list">
+                            <template for:each={scanHistory} for:item="row">
+                                <li key={row.Id}>
+                                    <article class="slds-box slds-theme_default slds-var-m-bottom_small">
+                                        <div class="slds-grid slds-wrap slds-gutters_small">
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                                <p class="slds-text-body_small slds-text-color_weak">Run Date</p>
+                                                <lightning-formatted-date-time
+                                                    value={row.Started_At__c}
+                                                    year="numeric"
+                                                    month="short"
+                                                    day="2-digit"
+                                                    hour="2-digit"
+                                                    minute="2-digit">
+                                                </lightning-formatted-date-time>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                                <p class="slds-text-body_small slds-text-color_weak">Triggered By</p>
+                                                <p class="slds-text-body_regular">{row.Triggered_By__c}</p>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                                                <p class="slds-text-body_small slds-text-color_weak">Rules Evaluated</p>
+                                                <p class="slds-text-body_regular">{row.Total_Rules_Evaluated__c}</p>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                                                <p class="slds-text-body_small slds-text-color_weak">Critical</p>
+                                                <p class="slds-text-body_regular slds-text-color_error">{row.Critical_Violations__c}</p>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                                                <p class="slds-text-body_small slds-text-color_weak">Warning</p>
+                                                <p class="slds-text-body_regular scan-history-warning-count">{row.Warning_Violations__c}</p>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1">
+                                                <p class="slds-text-body_small slds-text-color_weak">Status</p>
+                                                <p class="slds-text-body_regular">{row.Status__c}</p>
+                                            </div>
+                                        </div>
+                                        <div class="slds-var-m-top_small">
+                                            <lightning-button
+                                                label="View Violations"
+                                                title="View violations for this scan run"
+                                                variant="neutral"
+                                                data-run-id={row.Run_Id__c}
+                                                onclick={handleViewViolations}>
+                                            </lightning-button>
+                                        </div>
+                                    </article>
+                                </li>
+                            </template>
+                        </ul>
+                    </template>
+                    <template lwc:else>
+                        <div class="slds-align_absolute-center slds-var-p-vertical_large slds-text-align_center">
+                            <lightning-icon icon-name="utility:event" size="large"></lightning-icon>
+                            <div class="slds-var-m-top_medium">
+                                <p class="slds-text-heading_medium">No scan history yet</p>
+                                <p class="slds-text-body_regular">Run a scan from the Dashboard to see results here.</p>
+                            </div>
+                        </div>
+                    </template>
+                </template>
+            </template>
+        </div>
+    </lightning-card>
+</template>

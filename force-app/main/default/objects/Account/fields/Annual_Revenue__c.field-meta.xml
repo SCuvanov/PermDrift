@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Annual_Revenue__c</fullName>
+    <description>Annual revenue figure. Access to this field is governed by a Driftwatch compliance rule restricting read and edit to the Finance permission set.</description>
+    <label>Annual Revenue (Restricted)</label>
+    <precision>16</precision>
+    <required>false</required>
+    <scale>2</scale>
+    <trackFeedHistory>false</trackFeedHistory>
+    <type>Currency</type>
+</CustomField>

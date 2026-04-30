@@ -1,0 +1,102 @@
+<template>
+    <div class="driftwatch-dashboard slds-var-p-around_medium">
+        <!-- Header -->
+        <div class="slds-page-header slds-page-header_joined slds-var-m-bottom_medium">
+            <div class="slds-page-header__row">
+                <div class="slds-page-header__col-title">
+                    <div class="slds-media">
+                        <div class="slds-media__figure">
+                            <lightning-icon icon-name="utility:shield" size="large" alternative-text="Driftwatch"></lightning-icon>
+                        </div>
+                        <div class="slds-media__body">
+                            <div class="slds-page-header__name">
+                                <div class="slds-page-header__name-title">
+                                    <h1 class="slds-page-header__title">Driftwatch</h1>
+                                </div>
+                            </div>
+                            <p class="slds-page-header__name-meta">
+                                Permission Compliance Monitor
+                                <template lwc:if={latestScan}>
+                                    &nbsp;&bull;&nbsp;Last scan: {formattedLastScanTime}
+                                    &nbsp;&bull;&nbsp;Triggered by: {latestScan.Triggered_By__c}
+                                </template>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                <div class="slds-page-header__col-actions">
+                    <div class="slds-page-header__controls">
+                        <div class="slds-page-header__control">
+                            <lightning-button
+                                variant="brand"
+                                label="Run Scan Now"
+                                icon-name="utility:refresh"
+                                disabled={isScanning}
+                                onclick={handleRunScan}>
+                            </lightning-button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Spinner overlay -->
+        <template lwc:if={isScanning}>
+            <lightning-spinner alternative-text="Running scan..." size="medium"></lightning-spinner>
+        </template>
+
+        <!-- Summary tiles -->
+        <div class="slds-grid slds-gutters slds-var-m-bottom_medium">
+            <div class="slds-col slds-size_1-of-3">
+                <div class="slds-box slds-theme_shade tile-critical">
+                    <p class="slds-text-heading_small slds-var-m-bottom_x-small">Critical Violations</p>
+                    <p class="slds-text-heading_large tile-count-critical">{criticalCount}</p>
+                    <p class="slds-text-body_small">Open violations requiring immediate attention</p>
+                </div>
+            </div>
+            <div class="slds-col slds-size_1-of-3">
+                <div class="slds-box slds-theme_shade tile-warning">
+                    <p class="slds-text-heading_small slds-var-m-bottom_x-small">Warning Violations</p>
+                    <p class="slds-text-heading_large tile-count-warning">{warningCount}</p>
+                    <p class="slds-text-body_small">Open violations to review and remediate</p>
+                </div>
+            </div>
+            <div class="slds-col slds-size_1-of-3">
+                <div class="slds-box slds-theme_shade">
+                    <p class="slds-text-heading_small slds-var-m-bottom_x-small">Last Scan Status</p>
+                    <p class="slds-text-heading_large">
+                        <template lwc:if={latestScan}>
+                            <span class={scanStatusClass}>{latestScan.Status__c}</span>
+                        </template>
+                        <template lwc:else>
+                            <span class="slds-text-color_weak">No scans yet</span>
+                        </template>
+                    </p>
+                    <p class="slds-text-body_small">
+                        <template lwc:if={latestScan}>
+                            {latestScan.Total_Rules_Evaluated__c} rules evaluated
+                        </template>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabbed content -->
+        <lightning-tabset active-tab-value="violations">
+            <lightning-tab label="Violations" value="violations" icon-name="utility:error">
+                <c-driftwatch-violation-list
+                    scan-run-id={selectedScanRunId}
+                    onviolationupdated={handleViolationUpdated}>
+                </c-driftwatch-violation-list>
+            </lightning-tab>
+            <lightning-tab label="Scan History" value="history" icon-name="utility:event">
+                <c-driftwatch-scan-history
+                    onscanselect={handleScanSelect}>
+                </c-driftwatch-scan-history>
+            </lightning-tab>
+            <lightning-tab label="Rule Manager" value="rules" icon-name="utility:rules">
+                <c-driftwatch-rule-manager></c-driftwatch-rule-manager>
+            </lightning-tab>
+        </lightning-tabset>
+    </div>
+</template>

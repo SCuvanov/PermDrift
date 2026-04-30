@@ -1,0 +1,132 @@
+<template>
+    <lightning-card title="Rule Manager" icon-name="utility:rules">
+        <div slot="actions">
+            <lightning-button-group>
+                <lightning-button
+                    label="Compliance Rules tab"
+                    icon-name="utility:open_folder"
+                    variant="neutral"
+                    onclick={navigateToComplianceRuleList}>
+                </lightning-button>
+                <lightning-button
+                    label="Install bundled defaults"
+                    icon-name="utility:download"
+                    variant="neutral"
+                    onclick={handleInstallBundled}
+                    disabled={isSeeding}
+                    title="Adds packaged rules once, only when org has zero Compliance Rule records">
+                </lightning-button>
+                <lightning-button
+                    label="New rule"
+                    icon-name="utility:add"
+                    variant="brand"
+                    onclick={handleAddNewRule}>
+                </lightning-button>
+            </lightning-button-group>
+        </div>
+
+        <div class="slds-var-p-around_small">
+            <template lwc:if={isLoading}>
+                <lightning-spinner alternative-text="Loading rules..." size="medium"></lightning-spinner>
+            </template>
+            <template lwc:else>
+                <template lwc:if={hasError}>
+                    <div class="slds-notify slds-notify_alert slds-theme_error">
+                        <p>{error.body.message}</p>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <template lwc:if={hasRules}>
+                        <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_medium">
+                            {totalRuleCount} active rule(s) across {frameworkCount} framework(s).
+                            Edit rules under the Compliance Rules tab in this app or in the Salesforce object UI.
+                        </p>
+                        <lightning-accordion allow-multiple-sections-open>
+                            <template for:each={rulesByFramework} for:item="group">
+                                <lightning-accordion-section
+                                    key={group.framework}
+                                    name={group.framework}
+                                    label={group.sectionLabel}>
+                                    <div class="slds-grid slds-wrap slds-gutters">
+                                        <template for:each={group.rules} for:item="rule">
+                                            <div key={rule.Rule_Code__c} class="slds-col slds-size_1-of-1 slds-large-size_1-of-2 slds-var-m-bottom_small">
+                                                <div class="slds-box rule-card">
+                                                    <div class="slds-grid slds-grid_align-spread slds-var-m-bottom_x-small">
+                                                        <div>
+                                                            <span class={rule.severityBadgeClass}>{rule.Severity__c}</span>
+                                                        </div>
+                                                        <label class="slds-grid slds-grid_vertical-align-center">
+                                                            <span class="slds-assistive-text">Copy rule code</span>
+                                                            <lightning-button-icon
+                                                                icon-name="utility:copy"
+                                                                variant="bare"
+                                                                alternative-text="Copy rule code"
+                                                                title="Copy rule code"
+                                                                data-rule-code={rule.Rule_Code__c}
+                                                                onclick={handleCopyRule}>
+                                                            </lightning-button-icon>
+                                                        </label>
+                                                    </div>
+                                                    <p class="slds-text-heading_small slds-var-m-bottom_xx-small">{rule.Rule_Display_Name__c}</p>
+                                                    <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_xx-small">Code: {rule.Rule_Code__c}</p>
+                                                    <p class="slds-text-body_small slds-var-m-bottom_x-small">{rule.Rule_Description__c}</p>
+                                                    <div class="slds-text-body_small slds-text-color_weak">
+                                                        <template lwc:if={rule.Object_API_Name__c}>
+                                                            <span><strong>Object:</strong> {rule.Object_API_Name__c}</span>
+                                                            <template lwc:if={rule.Field_API_Name__c}>
+                                                                &nbsp;&bull;&nbsp;<span><strong>Field:</strong> {rule.Field_API_Name__c}</span>
+                                                            </template>
+                                                            &nbsp;&bull;&nbsp;
+                                                        </template>
+                                                        <span><strong>Permission:</strong> {rule.Forbidden_Permission__c}</span>
+                                                    </div>
+                                                    <template lwc:if={rule.hasBypassSummary}>
+                                                        <p class="slds-text-body_small slds-var-m-top_xx-small slds-hyphenate">
+                                                            <template lwc:if={rule.bypassAllowedLine}>
+                                                                <span><strong>Exempt:</strong> {rule.bypassAllowedLine}</span>
+                                                            </template>
+                                                            <template lwc:if={rule.bypassBlockedLine}>
+                                                                <template lwc:if={rule.bypassAllowedLine}>
+                                                                    <span> &bull; </span>
+                                                                </template>
+                                                                <span><strong>No bypass:</strong> {rule.bypassBlockedLine}</span>
+                                                            </template>
+                                                        </p>
+                                                    </template>
+                                                </div>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </lightning-accordion-section>
+                            </template>
+                        </lightning-accordion>
+                    </template>
+                    <template lwc:else>
+                        <div class="slds-align_absolute-center slds-var-p-vertical_large slds-text-align_center">
+                            <lightning-icon icon-name="utility:rules" size="large"></lightning-icon>
+                            <div class="slds-var-m-top_medium">
+                                <p class="slds-text-heading_medium">No active rules configured</p>
+                                <p class="slds-text-body_regular slds-var-m-bottom_medium">
+                                    Create Compliance Rule records under the Compliance Rules tab, or install the bundled starter set when the org has no rules yet.
+                                </p>
+                                <lightning-button
+                                    variant="brand"
+                                    icon-name="utility:download"
+                                    label="Install bundled default rules"
+                                    onclick={handleInstallBundled}
+                                    disabled={isSeeding}>
+                                </lightning-button>
+                                <lightning-button
+                                    class="slds-var-m-left_small"
+                                    variant="neutral"
+                                    label="Open Compliance Rules tab"
+                                    onclick={navigateToComplianceRuleList}>
+                                </lightning-button>
+                            </div>
+                        </div>
+                    </template>
+                </template>
+            </template>
+        </div>
+    </lightning-card>
+</template>

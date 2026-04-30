@@ -1,0 +1,24 @@
+.rule-card {
+    height: 100%;
+    transition: box-shadow 0.15s ease;
+}
+
+.rule-card:hover {
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.slds-badge.slds-theme_error {
+    background-color: #c23934;
+    color: #ffffff;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.875rem;
+    font-size: 0.75rem;
+}
+
+.slds-badge.slds-theme_warning {
+    background-color: #ffb75d;
+    color: #080707;
+    padding: 0.125rem 0.5rem;
+    border-radius: 0.875rem;
+    font-size: 0.75rem;
+}

@@ -1,0 +1,27 @@
+.driftwatch-dashboard {
+    min-height: 100%;
+}
+
+.tile-critical {
+    border-left: 4px solid #c23934;
+}
+
+.tile-warning {
+    border-left: 4px solid #ffb75d;
+}
+
+.tile-count-critical {
+    color: #c23934;
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1;
+    margin: 0.5rem 0;
+}
+
+.tile-count-warning {
+    color: #dd7a01;
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1;
+    margin: 0.5rem 0;
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FlexiPage xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>Driftwatch compliance violations list page</description>
+    <flexiPageRegions>
+        <itemInstances>
+            <componentInstance>
+                <componentName>driftwatchViolationList</componentName>
+                <identifier>c_driftwatchViolationList</identifier>
+            </componentInstance>
+        </itemInstances>
+        <name>main</name>
+        <type>Region</type>
+    </flexiPageRegions>
+    <masterLabel>Driftwatch Violations</masterLabel>
+    <template>
+        <name>flexipage:defaultAppHomeTemplate</name>
+    </template>
+    <type>AppPage</type>
+</FlexiPage>

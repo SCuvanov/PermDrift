@@ -1,0 +1,180 @@
+<template>
+    <lightning-card title="Compliance Violations" icon-name="utility:error">
+        <div slot="actions">
+            <div class="slds-grid slds-grid_vertical-align-end">
+                <lightning-combobox
+                    name="severityFilter"
+                    label="Severity"
+                    placeholder="All Severities"
+                    options={severityOptions}
+                    value={severityFilter}
+                    onchange={handleSeverityChange}
+                    class="filter-combo">
+                </lightning-combobox>
+                <lightning-combobox
+                    name="frameworkFilter"
+                    label="Framework"
+                    placeholder="All Frameworks"
+                    options={frameworkOptions}
+                    value={frameworkFilter}
+                    onchange={handleFrameworkChange}
+                    class="filter-combo slds-var-m-left_x-small">
+                </lightning-combobox>
+                <lightning-button
+                    label="Clear"
+                    variant="neutral"
+                    icon-name="utility:close"
+                    onclick={handleClearFilters}
+                    class="slds-var-m-left_x-small slds-var-m-top_large">
+                </lightning-button>
+            </div>
+        </div>
+
+        <div class="slds-var-p-around_small">
+            <template lwc:if={isLoading}>
+                <lightning-spinner alternative-text="Loading violations..." size="medium"></lightning-spinner>
+            </template>
+            <template lwc:else>
+                <template lwc:if={hasError}>
+                    <div class="slds-notify slds-notify_alert slds-theme_error">
+                        <p>{error.body.message}</p>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <template lwc:if={hasViolations}>
+                        <div class="slds-grid slds-wrap slds-gutters_x-small slds-var-m-bottom_medium">
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                <lightning-combobox
+                                    name="sortField"
+                                    label="Sort by"
+                                    value={sortedBy}
+                                    options={sortFieldOptions}
+                                    onchange={handleSortFieldChange}>
+                                </lightning-combobox>
+                            </div>
+                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                <lightning-combobox
+                                    name="sortDirection"
+                                    label="Order"
+                                    value={sortedDirection}
+                                    options={sortDirectionOptions}
+                                    onchange={handleSortDirectionChange}>
+                                </lightning-combobox>
+                            </div>
+                        </div>
+                        <ul class="violation-list">
+                            <template for:each={sortedViolations} for:item="row">
+                                <li key={row.Id}>
+                                    <article class="slds-box slds-theme_default slds-var-m-bottom_small">
+                                        <div class="slds-grid slds-grid_align-spread slds-var-m-bottom_x-small">
+                                            <h3 class="slds-text-heading_small">{row.Rule_Name__c}</h3>
+                                            <span class={row.severityBadgeClass}>{row.Severity__c}</span>
+                                        </div>
+                                        <div class="slds-grid slds-wrap slds-gutters_small">
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                                <p class="slds-text-body_small slds-text-color_weak">Framework</p>
+                                                <p class="slds-text-body_regular">{row.Framework__c}</p>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-2">
+                                                <p class="slds-text-body_small slds-text-color_weak">Offending Principal</p>
+                                                <p class="slds-text-body_regular">{row.Offending_Principal__c}</p>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                                                <p class="slds-text-body_small slds-text-color_weak">Affected Users</p>
+                                                <p class="slds-text-body_regular">{row.Offending_User_Count__c}</p>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                                                <p class="slds-text-body_small slds-text-color_weak">Detected At</p>
+                                                <lightning-formatted-date-time
+                                                    value={row.Detected_At__c}
+                                                    year="numeric"
+                                                    month="short"
+                                                    day="2-digit"
+                                                    hour="2-digit"
+                                                    minute="2-digit">
+                                                </lightning-formatted-date-time>
+                                            </div>
+                                            <div class="slds-col slds-size_1-of-1 slds-medium-size_1-of-3">
+                                                <p class="slds-text-body_small slds-text-color_weak">Status</p>
+                                                <p class="slds-text-body_regular">{row.Status__c}</p>
+                                            </div>
+                                        </div>
+                                        <div class="slds-var-m-top_small">
+                                            <lightning-button
+                                                label="Acknowledge"
+                                                title="Acknowledge this violation"
+                                                variant="neutral"
+                                                data-violation-id={row.Id}
+                                                onclick={handleAcknowledgeClick}>
+                                            </lightning-button>
+                                        </div>
+                                    </article>
+                                </li>
+                            </template>
+                        </ul>
+                        <p class="slds-text-body_small slds-var-m-top_x-small slds-text-color_weak">
+                            Showing {sortedViolations.length} violation(s)
+                        </p>
+                    </template>
+                    <template lwc:else>
+                        <div class="slds-align_absolute-center slds-var-p-vertical_large slds-text-align_center">
+                            <lightning-icon icon-name="utility:check" size="large" variant="success"></lightning-icon>
+                            <div class="slds-var-m-top_medium">
+                                <p class="slds-text-heading_medium">No violations found</p>
+                                <p class="slds-text-body_regular">
+                                    <template lwc:if={hasActiveFilters}>No violations match the current filters.</template>
+                                    <template lwc:else>Run a scan to detect compliance violations.</template>
+                                </p>
+                            </div>
+                        </div>
+                    </template>
+                </template>
+            </template>
+        </div>
+    </lightning-card>
+
+    <!-- Acknowledge Modal -->
+    <template lwc:if={isModalOpen}>
+        <section role="dialog" tabindex="-1" class="slds-modal slds-fade-in-open">
+            <div class="slds-modal__container">
+                <header class="slds-modal__header">
+                    <label class="slds-grid slds-grid_vertical-align-center">
+                        <span class="slds-assistive-text">Close dialog</span>
+                        <lightning-button-icon
+                            icon-name="utility:close"
+                            variant="bare-inverse"
+                            alternative-text="Close"
+                            title="Close"
+                            class="slds-modal__close"
+                            onclick={handleModalClose}>
+                        </lightning-button-icon>
+                    </label>
+                    <h2 class="slds-modal__title">Acknowledge Violation</h2>
+                </header>
+                <div class="slds-modal__content slds-var-p-around_medium">
+                    <p class="slds-var-m-bottom_small">
+                        <strong>Rule:</strong> {selectedViolation.Rule_Name__c}<br/>
+                        <strong>Principal:</strong> {selectedViolation.Offending_Principal__c}
+                    </p>
+                    <lightning-textarea
+                        label="Resolution Notes"
+                        placeholder="Describe why this violation is accepted or how it will be remediated..."
+                        value={acknowledgeNotes}
+                        onchange={handleNotesChange}
+                        max-length="32768">
+                    </lightning-textarea>
+                </div>
+                <footer class="slds-modal__footer">
+                    <lightning-button label="Cancel" onclick={handleModalClose}></lightning-button>
+                    <lightning-button
+                        variant="brand"
+                        label="Acknowledge"
+                        onclick={handleAcknowledge}
+                        disabled={isAcknowledging}>
+                    </lightning-button>
+                </footer>
+            </div>
+        </section>
+        <div class="slds-backdrop slds-backdrop_open"></div>
+    </template>
+</template>

@@ -1,0 +1,151 @@
+@isTest(SeeAllData=false)
+private class DriftwatchLWCControllerTest {
+
+    @TestSetup
+    static void makeData() {
+        List<Scan_Run__c> runs = new List<Scan_Run__c>();
+        runs.add(new Scan_Run__c(
+            Run_Id__c = 'lwc-run-1', Status__c = 'Completed', Triggered_By__c = 'Manual',
+            Started_At__c = System.now().addHours(-3), Completed_At__c = System.now().addHours(-2),
+            Total_Rules_Evaluated__c = 20, Critical_Violations__c = 2, Warning_Violations__c = 5
+        ));
+        runs.add(new Scan_Run__c(
+            Run_Id__c = 'lwc-run-2', Status__c = 'Completed', Triggered_By__c = 'Scheduled',
+            Started_At__c = System.now().addHours(-1), Completed_At__c = System.now().addMinutes(-30),
+            Total_Rules_Evaluated__c = 20, Critical_Violations__c = 0, Warning_Violations__c = 1
+        ));
+        runs.add(new Scan_Run__c(
+            Run_Id__c = 'lwc-run-3', Status__c = 'Failed', Triggered_By__c = 'API',
+            Started_At__c = System.now().addMinutes(-5)
+        ));
+        insert runs;
+
+        List<Compliance_Violation__c> violations = new List<Compliance_Violation__c>{
+            new Compliance_Violation__c(
+                Rule_Name__c = 'SOC2 Opp Modify', Severity__c = 'Critical',
+                Framework__c = 'SOC2', Status__c = 'Open',
+                Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
+                Offending_Principal__c = 'BadPS'
+            ),
+            new Compliance_Violation__c(
+                Rule_Name__c = 'Internal MaxPS', Severity__c = 'Warning',
+                Framework__c = 'Internal', Status__c = 'Open',
+                Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
+                Offending_Principal__c = 'User A'
+            ),
+            new Compliance_Violation__c(
+                Rule_Name__c = 'HIPAA Keys', Severity__c = 'Critical',
+                Framework__c = 'HIPAA', Status__c = 'Open',
+                Scan_Run_Id__c = 'lwc-run-2', Detected_At__c = System.now(),
+                Offending_Principal__c = 'UnsafePS'
+            )
+        };
+        insert violations;
+    }
+
+    @isTest
+    static void testGetScanHistory_returnsLatest20() {
+        Test.startTest();
+        List<Scan_Run__c> history = DriftwatchLWCController.getScanHistory();
+        Test.stopTest();
+
+        System.assertEquals(3, history.size(), 'Should return 3 scan runs');
+        System.assertEquals('lwc-run-3', history[0].Run_Id__c, 'Most recent run should be first');
+    }
+
+    @isTest
+    static void testGetViolations_noFilter() {
+        Test.startTest();
+        List<Compliance_Violation__c> violations = DriftwatchLWCController.getViolations(null, null, null);
+        Test.stopTest();
+
+        System.assertEquals(3, violations.size(), 'Should return all 3 open violations');
+    }
+
+    @isTest
+    static void testGetViolations_filterByScanRun() {
+        Test.startTest();
+        List<Compliance_Violation__c> violations = DriftwatchLWCController.getViolations('lwc-run-1', null, null);
+        Test.stopTest();
+
+        System.assertEquals(2, violations.size(), 'Should return 2 violations for lwc-run-1');
+    }
+
+    @isTest
+    static void testGetViolations_filterBySeverity() {
+        Test.startTest();
+        List<Compliance_Violation__c> violations = DriftwatchLWCController.getViolations(null, 'Critical', null);
+        Test.stopTest();
+
+        System.assertEquals(2, violations.size(), 'Should return 2 Critical violations');
+        for (Compliance_Violation__c v : violations) {
+            System.assertEquals('Critical', v.Severity__c);
+        }
+    }
+
+    @isTest
+    static void testGetViolations_filterByFramework() {
+        Test.startTest();
+        List<Compliance_Violation__c> violations = DriftwatchLWCController.getViolations(null, null, 'HIPAA');
+        Test.stopTest();
+
+        System.assertEquals(1, violations.size(), 'Should return 1 HIPAA violation');
+        System.assertEquals('HIPAA Keys', violations[0].Rule_Name__c);
+    }
+
+    @isTest
+    static void testAcknowledgeViolation() {
+        Compliance_Violation__c v = [SELECT Id FROM Compliance_Violation__c WHERE Rule_Name__c = 'SOC2 Opp Modify' LIMIT 1];
+
+        Test.startTest();
+        DriftwatchLWCController.acknowledgeViolation(v.Id, 'Reviewed and accepted risk');
+        Test.stopTest();
+
+        Compliance_Violation__c updated = [SELECT Status__c, Resolution_Notes__c FROM Compliance_Violation__c WHERE Id = :v.Id];
+        System.assertEquals('Acknowledged', updated.Status__c);
+        System.assertEquals('Reviewed and accepted risk', updated.Resolution_Notes__c);
+    }
+
+    @isTest
+    static void testRunManualScan() {
+        Test.startTest();
+        String runId = DriftwatchLWCController.runManualScan();
+        Test.stopTest();
+
+        System.assertNotEquals(null, runId, 'Run ID should not be null');
+        List<Scan_Run__c> runs = [SELECT Triggered_By__c FROM Scan_Run__c WHERE Run_Id__c = :runId];
+        System.assertEquals(1, runs.size());
+        System.assertEquals('Manual', runs[0].Triggered_By__c);
+    }
+
+    @isTest
+    static void testGetActiveRules() {
+        Test.startTest();
+        List<Driftwatch_Compliance_Rule__c> rules = DriftwatchLWCController.getActiveRules();
+        Test.stopTest();
+
+        System.assertNotEquals(null, rules, 'Should return a list (may be empty in test context)');
+    }
+
+    @isTest
+    static void testGetPermissionCatalog_containsSystemAndThreshold() {
+        Test.startTest();
+        List<DriftwatchLWCController.PermissionCatalogRow> rows = DriftwatchLWCController.getPermissionCatalog();
+        Test.stopTest();
+
+        System.assert(rows.size() > 5, 'Catalog should include system PermissionSet fields plus object/field rows');
+
+        Boolean foundThreshold = false;
+        Boolean foundManageUsers = false;
+        for (DriftwatchLWCController.PermissionCatalogRow r : rows) {
+            if (r.configValue == 'MAX_PERMISSION_SETS:N') {
+                foundThreshold = true;
+            }
+            if (r.ruleCategory == 'System permission' && r.configValue == 'ManageUsers') {
+                foundManageUsers = true;
+            }
+        }
+        System.assert(foundThreshold, 'Should document MAX_PERMISSION_SETS:N threshold pattern');
+        System.assert(foundManageUsers, 'Catalog should include ManageUsers when present in org schema');
+    }
+}

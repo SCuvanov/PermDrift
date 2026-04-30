@@ -1,0 +1,48 @@
+<template>
+    <lightning-card title="Permission Explorer" icon-name="utility:picklist_type">
+        <div slot="actions" class="slds-text-body_small slds-text-color_weak slds-align-middle">
+            {totalCountLabel}
+        </div>
+        <div class="slds-var-p-around_small">
+            <template lwc:if={isLoading}>
+                <lightning-spinner alternative-text="Loading permission catalog" size="medium"></lightning-spinner>
+            </template>
+            <template lwc:elseif={catalogError}>
+                <div class="slds-notify slds-notify_alert slds-theme_error">
+                    <p>Could not load the permission catalog.</p>
+                </div>
+            </template>
+            <template lwc:else>
+                <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_small">
+                    Values for the <strong>Forbidden Permission</strong> field on <strong>Driftwatch Compliance Rule</strong> records. System permissions come from your org’s PermissionSet schema; object and field rules use the same suffix on ObjectPermissions and FieldPermissions.
+                </p>
+                <div class="slds-form-element slds-var-m-bottom_small">
+                    <label class="slds-form-element__label" for="perm-filter">Filter</label>
+                    <div class="slds-form-element__control">
+                        <input
+                            id="perm-filter"
+                            type="search"
+                            class="slds-input"
+                            placeholder="Search category, value, API name, or notes"
+                            autocomplete="off"
+                            oninput={handleSearch} />
+                    </div>
+                </div>
+                <template lwc:if={hasRows}>
+                    <div class="table-wrap">
+                        <lightning-datatable
+                            key-field="_rowKey"
+                            hide-checkbox-column
+                            show-row-number-column
+                            columns={columns}
+                            data={filteredRows}>
+                        </lightning-datatable>
+                    </div>
+                </template>
+                <template lwc:else>
+                    <p class="slds-text-body_regular slds-text-color_weak">No rows match your filter.</p>
+                </template>
+            </template>
+        </div>
+    </lightning-card>
+</template>
