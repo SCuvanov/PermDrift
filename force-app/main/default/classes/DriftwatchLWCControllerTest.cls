@@ -31,21 +31,24 @@ private class DriftwatchLWCControllerTest {
                 Framework__c = 'SOC2', Status__c = 'Open',
                 Compliance_Scan__c = correlationToScanId.get('lwc-run-1'),
                 Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
-                Offending_Principal__c = 'BadPS'
+                Offending_Principal__c = 'BadPS',
+                Offending_User_Count__c = 1
             ),
             new Driftwatch_Compliance_Violation__c(
                 Rule_Name__c = 'Internal MaxPS', Severity__c = 'Warning',
                 Framework__c = 'Internal', Status__c = 'Open',
                 Compliance_Scan__c = correlationToScanId.get('lwc-run-1'),
                 Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
-                Offending_Principal__c = 'User A'
+                Offending_Principal__c = 'User A',
+                Offending_User_Count__c = 1
             ),
             new Driftwatch_Compliance_Violation__c(
                 Rule_Name__c = 'HIPAA Keys', Severity__c = 'Critical',
                 Framework__c = 'HIPAA', Status__c = 'Open',
                 Compliance_Scan__c = correlationToScanId.get('lwc-run-2'),
                 Scan_Run_Id__c = 'lwc-run-2', Detected_At__c = System.now(),
-                Offending_Principal__c = 'UnsafePS'
+                Offending_Principal__c = 'UnsafePS',
+                Offending_User_Count__c = 1
             )
         };
         insert violations;
@@ -68,6 +71,21 @@ private class DriftwatchLWCControllerTest {
         Test.stopTest();
 
         System.assertEquals(3, violations.size(), 'Should return all 3 open violations');
+    }
+
+    @isTest
+    static void testGetUserIdByUsername() {
+        User me = [SELECT Username FROM User WHERE Id = :UserInfo.getUserId()];
+
+        Test.startTest();
+        Id found = DriftwatchLWCController.getUserIdByUsername(me.Username);
+        Id blank = DriftwatchLWCController.getUserIdByUsername('');
+        Id missing = DriftwatchLWCController.getUserIdByUsername('definitely_not_a_user_12345@example.com');
+        Test.stopTest();
+
+        System.assertEquals(UserInfo.getUserId(), found, 'Should resolve the running user by username');
+        System.assertEquals(null, blank, 'Blank username returns null');
+        System.assertEquals(null, missing, 'Unknown username returns null');
     }
 
     @isTest

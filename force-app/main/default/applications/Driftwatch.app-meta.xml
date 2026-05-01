@@ -10,12 +10,10 @@
     <label>Driftwatch</label>
     <navType>Standard</navType>
     <tabs>Driftwatch_Dashboard</tabs>
-    <tabs>Driftwatch_Admin</tabs>
-    <tabs>Driftwatch_Compliance_Rule__c</tabs>
-    <tabs>Driftwatch_Compliance_Violation__c</tabs>
     <tabs>Driftwatch_Violations</tabs>
     <tabs>Driftwatch_Scan_History</tabs>
     <tabs>Driftwatch_Rule_Manager</tabs>
     <tabs>Driftwatch_Permission_Explorer</tabs>
+    <tabs>Driftwatch_Admin</tabs>
     <uiType>Lightning</uiType>
 </CustomApplication>

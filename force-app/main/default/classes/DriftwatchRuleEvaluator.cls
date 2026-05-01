@@ -312,8 +312,11 @@ public with sharing class DriftwatchRuleEvaluator {
             ViolatingPrincipalMeta meta = violatingMetaByPsId.get(psId);
             List<String> linesList = impactedBulk.containsKey(psId) ? impactedBulk.get(psId) : new List<String>();
             linesList.sort();
-            String joined = linesList.isEmpty() ? '' : String.join(linesList, '; ');
-            Integer cnt = linesList.isEmpty() ? 1 : linesList.size();
+            if (linesList.isEmpty()) {
+                continue;
+            }
+            String joined = String.join(linesList, '; ');
+            Integer cnt = linesList.size();
 
             violations.add(
                 makeViolation(

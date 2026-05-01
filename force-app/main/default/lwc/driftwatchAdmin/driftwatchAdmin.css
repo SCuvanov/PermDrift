@@ -1,0 +1,169 @@
+:host { display: block; padding: 24px 28px; background: #f4f6f9; min-height: 100%; box-sizing: border-box; }
+
+/* ── Two-column grid ─────────────────────────────────────────── */
+.admin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+@media (max-width: 900px) {
+    .admin-grid { grid-template-columns: 1fr; }
+}
+
+/* ── Section card ────────────────────────────────────────────── */
+.admin-section {
+    background: #fff;
+    border: 1.5px solid #e1e4e8;
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0,0,0,.07), 0 4px 12px rgba(0,0,0,.05);
+}
+.admin-section__header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 22px;
+    border-bottom: 1px solid #e1e4e8;
+}
+.admin-section__icon {
+    width: 34px;
+    height: 34px;
+    background: #f0f2f5;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.admin-section__title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #181818;
+}
+.admin-section__body { padding: 22px; }
+
+/* ── Form elements ───────────────────────────────────────────── */
+.admin-form-row { margin-bottom: 18px; }
+.admin-form-row:last-child { margin-bottom: 0; }
+.admin-form-row--actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.dw-form-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #444;
+    display: block;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+}
+.admin-input {
+    width: 100%;
+    height: 34px;
+    border: 1.5px solid #c9cdd2;
+    border-radius: 6px;
+    font-size: 13px;
+    color: #181818;
+    padding: 0 12px;
+    background: #fff;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+.admin-input:focus {
+    outline: none;
+    border-color: #0176d3;
+    box-shadow: 0 0 0 3px rgba(1,118,211,.3);
+}
+
+.admin-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    cursor: pointer;
+}
+.admin-checkbox input {
+    margin-top: 3px;
+    width: 15px;
+    height: 15px;
+    accent-color: #0176d3;
+    flex-shrink: 0;
+}
+.admin-checkbox span { font-size: 13px; color: #444; }
+
+.admin-hint {
+    font-size: 11px;
+    color: #5e6b7a;
+    margin-top: 6px;
+    line-height: 1.5;
+}
+.admin-hint code {
+    font-family: "SF Mono", Consolas, monospace;
+    background: #f0f2f5;
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 11px;
+}
+
+.admin-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.admin-divider { border: none; border-top: 1px solid #e1e4e8; margin: 18px 0; }
+
+/* ── Schedule status bar ─────────────────────────────────────── */
+.admin-schedule-status {
+    background: #f8fafc;
+    border: 1.5px solid #e1e4e8;
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+}
+.admin-schedule-status__label { color: #5e6b7a; font-weight: 600; }
+.admin-schedule-status__value { color: #181818; font-weight: 700; }
+.admin-schedule-status__tz    { color: #9aa5b4; margin-left: auto; }
+
+/* ── Status badges ───────────────────────────────────────────── */
+.status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 6px;
+    padding: 3px 11px;
+}
+.status-badge--running { background: #e8f4fd; color: #0176d3; }
+.status-badge--idle    { background: #f0f2f5; color: #5e6b7a; }
+
+/* ── Buttons ─────────────────────────────────────────────────── */
+.dw-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1.5px solid #c9cdd2;
+    border-radius: 24px;
+    padding: 0 18px;
+    height: 34px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    background: #fff;
+    color: #0176d3;
+    font-family: inherit;
+    transition: background .15s, border-color .15s;
+    white-space: nowrap;
+}
+.dw-btn:hover  { background: #f3f7fd; border-color: #0176d3; }
+.dw-btn:focus  { outline: none; box-shadow: 0 0 0 3px rgba(1,118,211,.3); }
+.dw-btn:disabled { opacity: .5; cursor: not-allowed; }
+.dw-btn--brand { background: #0176d3; border-color: #0176d3; color: #fff; }
+.dw-btn--brand:hover { background: #014486; border-color: #014486; }
+.dw-btn--destructive { color: #ba0517; border-color: #ba0517; }
+.dw-btn--destructive:hover { background: #fdecea; }

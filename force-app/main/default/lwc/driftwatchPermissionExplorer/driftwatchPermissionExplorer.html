@@ -1,71 +1,67 @@
 <template>
-    <lightning-card title="Permission Explorer" icon-name="utility:picklist_type">
-        <div slot="actions" class="slds-text-body_small slds-text-color_weak slds-align-middle">
-            {totalCountLabel}
-        </div>
-        <div class="slds-var-p-around_small">
-            <template lwc:if={isLoading}>
-                <lightning-spinner alternative-text="Loading Permission Catalog" size="medium"></lightning-spinner>
-            </template>
-            <template lwc:elseif={catalogError}>
-                <div class="slds-notify slds-notify_alert slds-theme_error">
-                    <p>Could Not Load The Permission Catalog.</p>
-                </div>
-            </template>
-            <template lwc:else>
-                <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_small">
-                    Full <strong>Forbidden Permission</strong> Values (<code>Permissions*</code> Or
-                    <code>MAX_PERMISSION_SETS:N</code>) For <strong>Driftwatch Compliance Rule</strong> Records.
-                    Use The Tabs To Separate <strong>Org-Wide Data Access</strong> From <strong>User Administration</strong>, Setup,
-                    App Integration, And <strong>Per-Object CRUD/FLS</strong>. Labels Come From Salesforce When Available.
-                </p>
+    <c-driftwatch-page-header icon-name="utility:picklist_type" label="Permission Explorer"></c-driftwatch-page-header>
 
-                <div class="explorer-tabs slds-var-m-bottom_small" role="tablist" aria-label="Permission Catalog Type">
-                    <lightning-button-group>
-                        <template for:each={tabButtons} for:item="tab">
-                            <lightning-button
-                                key={tab.value}
-                                data-value={tab.value}
-                                label={tab.tabCountFormatted}
-                                title={tab.help}
-                                variant={tab.variant}
-                                onclick={handleTabClick}>
-                            </lightning-button>
-                        </template>
-                    </lightning-button-group>
-                </div>
-                <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_small">{activeTabHelp}</p>
+    <template lwc:if={isLoading}>
+        <lightning-spinner alternative-text="Loading Permission Catalog" size="medium"></lightning-spinner>
+    </template>
 
-                <div class="slds-form-element slds-var-m-bottom_small">
-                    <label class="slds-form-element__label" for="perm-filter">Filter This Tab</label>
-                    <div class="slds-form-element__control">
-                        <input
-                            id="perm-filter"
-                            type="search"
-                            class="slds-input"
-                            placeholder="Search Label, Forbidden Value, Or Notes"
-                            autocomplete="off"
-                            oninput={handleSearch}
-                        />
-                    </div>
-                </div>
-                <template lwc:if={hasRows}>
-                    <div class="table-wrap">
-                        <lightning-datatable
-                            key-field="_rowKey"
-                            hide-checkbox-column
-                            show-row-number-column
-                            columns={columns}
-                            data={filteredRows}>
-                        </lightning-datatable>
-                    </div>
-                </template>
-                <template lwc:else>
-                    <p class="slds-text-body_regular slds-text-color_weak">
-                        No Rows In This Tab Match Your Filter. Try Another Tab Or Clear The Filter.
-                    </p>
-                </template>
+    <template lwc:elseif={catalogError}>
+        <div class="dw-error-banner"><p>Could not load the permission catalog.</p></div>
+    </template>
+
+    <template lwc:else>
+        <p class="pe-intro">
+            Full <strong>Forbidden Permission</strong> values (<code>Permissions*</code> or
+            <code>MAX_PERMISSION_SETS:N</code>) for <strong>Driftwatch Compliance Rule</strong> records.
+            Labels come from Salesforce when available.
+        </p>
+
+        <!-- Custom tab strip -->
+        <div class="perm-tabs" role="tablist" aria-label="Permission Catalog Type">
+            <template for:each={tabButtons} for:item="tab">
+                <button key={tab.value}
+                        class={tab.tabClass}
+                        role="tab"
+                        aria-selected={tab.isActive}
+                        data-value={tab.value}
+                        title={tab.help}
+                        onclick={handleTabClick}>
+                    {tab.label}
+                    <span class={tab.countBadgeClass}>{tab.tabCount}</span>
+                </button>
             </template>
         </div>
-    </lightning-card>
+
+        <p class="pe-tab-help">{activeTabHelp}</p>
+
+        <!-- Search -->
+        <div class="pe-search-wrap">
+            <lightning-icon icon-name="utility:search" size="x-small"></lightning-icon>
+            <input type="search"
+                   class="pe-search-input"
+                   placeholder="Filter this tab…"
+                   autocomplete="off"
+                   aria-label="Filter permission catalog"
+                   oninput={handleSearch} />
+        </div>
+
+        <!-- Count label -->
+        <p class="pe-count-label">{totalCountLabel}</p>
+
+        <!-- Data table -->
+        <template lwc:if={hasRows}>
+            <div class="table-wrap">
+                <lightning-datatable
+                    key-field="_rowKey"
+                    hide-checkbox-column
+                    show-row-number-column
+                    columns={columns}
+                    data={filteredRows}>
+                </lightning-datatable>
+            </div>
+        </template>
+        <template lwc:else>
+            <p class="pe-empty">No rows in this tab match your filter. Try another tab or clear the filter.</p>
+        </template>
+    </template>
 </template>

@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(Get-Content \"c:\\\\Users\\\\scuva\\\\OneDrive\\\\Projects\\\\Driftwatch\\\\force-app\\\\main\\\\default\\\\applications\\\\Driftwatch.app-meta.xml\")"
+      "Bash(Get-Content \"c:\\\\Users\\\\scuva\\\\OneDrive\\\\Projects\\\\Driftwatch\\\\force-app\\\\main\\\\default\\\\applications\\\\Driftwatch.app-meta.xml\")",
+      "Bash(sf --version)",
+      "Bash(sf org *)"
     ]
   }
 }

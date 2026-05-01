@@ -1,326 +1,111 @@
 <template>
-    <lightning-card title="Rule Manager" icon-name="utility:rules">
-        <div slot="actions">
-            <lightning-button-group>
-                <lightning-button
-                    label="Compliance Rules"
-                    icon-name="utility:open_folder"
-                    variant="neutral"
-                    onclick={navigateToComplianceRuleList}>
-                </lightning-button>
-                <lightning-button
-                    label="New Rule"
-                    icon-name="utility:add"
-                    variant="brand"
-                    onclick={handleAddNewRule}>
-                </lightning-button>
-            </lightning-button-group>
+    <c-driftwatch-page-header icon-name="utility:rules" label="Rule Manager">
+        <div slot="actions" class="rm-header-actions">
+            <button class="dw-btn" aria-label="Toggle how to configure help" onclick={handleToggleHelp}>
+                How To Configure
+            </button>
+            <button class="dw-btn" aria-label="Open compliance rules list" onclick={navigateToComplianceRuleList}>
+                Compliance Rules
+            </button>
+            <button class="dw-btn dw-btn--brand" aria-label="Create new compliance rule" onclick={handleAddNewRule}>
+                <lightning-icon icon-name="utility:add" size="x-small" variant="inverse"></lightning-icon>
+                New Rule
+            </button>
         </div>
+    </c-driftwatch-page-header>
 
-        <div class="slds-var-p-around_small">
-            <lightning-accordion allow-multiple-sections-open class="howto-accordion slds-var-m-bottom_medium">
-                <lightning-accordion-section name="howto" label="How To Configure Compliance Rules">
-                    <div class="howto-content slds-text-body_small">
-                        <p class="slds-var-m-bottom_small">
-                            Create And Edit Rows On <strong class="slds-text-body_small">Driftwatch Compliance Rule</strong>
-                            (<code>Driftwatch_Compliance_Rule__c</code>). Only Records With
-                            <strong>Active</strong> Checked Are Scanned. Driftwatch Reads Live Sharing Setup (Permission
-                            Sets, Profiles, Assignments) At Scan Time — It Never Changes Org Permissions For You.
-                        </p>
+    <!-- Help banner -->
+    <template lwc:if={showHelp}>
+        <div class="help-banner">
+            <h4>Field Reference</h4>
+            <p>
+                Create and edit rows on <strong>Driftwatch Compliance Rule</strong>
+                (<code>Driftwatch_Compliance_Rule__c</code>). Only records with
+                <strong>Active</strong> checked are scanned.
+            </p>
+            <p style="margin-top: 8px;">
+                <strong>Rule Modes:</strong>
+                Use <code>MAX_PERMISSION_SETS:N</code> for threshold rules.
+                Set Object + Field API Name for FLS rules, Object only for object-level,
+                or leave both blank for system permission rules.
+                See the Permission Explorer tab for valid <code>Permissions*</code> values.
+            </p>
+        </div>
+    </template>
 
-                        <h3 class="slds-text-title_caps slds-var-m-bottom_x-small">Field Reference</h3>
-                        <div class="slds-scrollable_x slds-var-m-bottom_medium">
-                            <table class="slds-table slds-table_cell-buffer slds-no-row-hover">
-                                <thead>
-                                    <tr class="slds-line-height_reset">
-                                        <th class="slds-text-title_caps">Field</th>
-                                        <th class="slds-text-title_caps">Purpose</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td><strong>Rule Code</strong></td>
-                                        <td>Stable identifier for integrations, automation, or cloning.</td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Rule Display Name / Description</strong></td>
-                                        <td>Show in Rule Manager cards and violations; describes intent for auditors.</td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Framework</strong></td>
-                                        <td>Grouping label only (e.g. CIS, SOC2). Used for filters and accordion sections.</td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Severity</strong></td>
-                                        <td>Violation severity badge (Critical or Warning).</td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Active</strong></td>
-                                        <td>Unchecked rules are skipped entirely on the next scan.</td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Object API Name</strong></td>
-                                        <td>
-                                            For object-or field-level checks: Salesforce object API name (e.g.
-                                            <code>Account</code>). Leave blank with field blank for a <em>system</em>
-                                            permission rule.
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Field API Name</strong></td>
-                                        <td>
-                                            Used <em>only</em> with Object API Name. Enter the bare field API name — the
-                                            engine combines it as <code>{Object}.{Field}</code>. Blank means an
-                                            object-level permission on that object instead of field-level FLS.
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Forbidden Permission</strong></td>
-                                        <td>
-                                            What must <em>not</em> appear enabled. Depends on rule mode — see combinations
-                                            below (<code>MAX_PERMISSION_SETS:N</code> is a special pattern).
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Allowed / Blocked Permission Sets · Profiles · Roles · Users</strong></td>
-                                        <td>
-                                            Comma-separated lists (trimmed). See “Bypass and targeting” below. Block wins
-                                            over allow for the same principal.
-                                        </td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+    <!-- Loading -->
+    <template lwc:if={isLoading}>
+        <lightning-spinner alternative-text="Loading Rules..." size="medium"></lightning-spinner>
+    </template>
 
-                        <h3 class="slds-text-title_caps slds-var-m-bottom_x-small">Rule Modes — How The Engine Chooses</h3>
-                        <div class="slds-scrollable_x slds-var-m-bottom_medium">
-                            <table class="slds-table slds-table_cell-buffer slds-no-row-hover">
-                                <thead>
-                                    <tr>
-                                        <th class="slds-text-title_caps">Order</th>
-                                        <th class="slds-text-title_caps">
-                                            When This Mode Runs
-                                        </th>
-                                        <th class="slds-text-title_caps">Forbidden Permission Value</th>
-                                        <th class="slds-text-title_caps">Object / Field</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td>1</td>
-                                        <td>
-                                            <strong>Threshold</strong> — counts custom permission sets per active user
-                                        </td>
-                                        <td>
-                                            <code>MAX_PERMISSION_SETS:&lt;N&gt;</code> (e.g.
-                                            <code>MAX_PERMISSION_SETS:12</code>); <strong>N must be numeric</strong>
-                                        </td>
-                                        <td>Ignored — leave blank unless you reuse the same rule record for readability</td>
-                                    </tr>
-                                    <tr>
-                                        <td>2</td>
-                                        <td><strong>Field-level (FLS)</strong></td>
-                                        <td>
-                                            The full Salesforce boolean column API on <code>FieldPermissions</code>, e.g.
-                                            <code>PermissionsRead</code>, <code>PermissionsEdit</code>,
-                                            <code>PermissionsModifyAllRecords</code>. Matches Permission Explorer.</td>
-                                        <td>Both Object API Name <em>and</em> Field API Name required.</td>
-                                    </tr>
-                                    <tr>
-                                        <td>3</td>
-                                        <td><strong>Object-level</strong></td>
-                                        <td>The full <code>ObjectPermissions.Permissions*</code> column API
-                                            (<code>PermissionsCreate</code>, <code>PermissionsViewAllRecords</code>, …).</td>
-                                        <td>Object API Name set; Field API Name blank.</td>
-                                    </tr>
-                                    <tr>
-                                        <td>4</td>
-                                        <td><strong>System permission</strong></td>
-                                        <td>The full Permission Set permission field API — e.g.
-                                            <code>PermissionsManageUsers</code>, <code>PermissionsViewAllData</code>.
-                                            (<code>Permissions</code>-only suffix forms such as <code>ManageUsers</code>
-                                            remain supported.)</td>
-                                        <td>Object and Field both blank.</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
+    <template lwc:elseif={hasError}>
+        <div class="dw-error-banner"><p>{wireErrorMessage}</p></div>
+    </template>
 
-                        <h3 class="slds-text-title_caps slds-var-m-bottom_x-small">Bypass And Targeting (Allowed / Blocked Columns)</h3>
-                        <ul class="slds-list_dotted slds-var-m-bottom_medium">
-                            <li class="slds-var-m-vertical_xx-small">
-                                <strong>Allowed Permission Sets / Allowed Profiles:</strong>
-                                Permission sets or profile-backed sets that carry the flagged permission but appear in these
-                                lists are <strong>not</strong> reported (direct match on Permission Set Name or Salesforce
-                                profile name).
-                            </li>
-                            <li class="slds-var-m-vertical_xx-small">
-                                <strong>Blocked Permission Sets / Blocked Profiles:</strong>
-                                Principals listed here never count as exemptions — violations still appear even if also
-                                listed under Allowed.
-                            </li>
-                            <li class="slds-var-m-vertical_xx-small">
-                                <strong>Blocked Users / Blocked Roles:</strong>
-                                If <em>any</em> active assignee on a violating principal is blocked by username or user
-                                role name, that principal cannot qualify for coverage-based exemption (see below).
-                            </li>
-                            <li class="slds-var-m-vertical_xx-small">
-                                <strong>Allowed Users / Allowed Roles (coverage):</strong>
-                                Applied to violating principals that were <em>not</em> skipped by Allowed Permission Sets or
-                                Allowed Profiles. Salesforce reads active assignment rows: if every active assignee on that
-                                permission set qualifies by allowed role or username, and nobody on the set is blocked, the
-                                principal is waived. Assignees blocked by username or blocked role disqualify exemption.
-                                Permission sets with zero active assignments are never waived this way.
-                            </li>
-                            <li class="slds-var-m-vertical_xx-small">
-                                <strong>List format:</strong> Comma-separated; spaces after commas are OK. Matching is exact
-                                (case-sensitive).
-                            </li>
-                            <li class="slds-var-m-vertical_xx-small">
-                                <strong>Username vs Name:</strong> For system, object, and field rule paths,
-                                Allowed Users / Blocked Users use <strong>Salesforce usernames</strong> (login identifier).
-                                For <code>MAX_PERMISSION_SETS</code> rules specifically, exemptions that use the Allowed
-                                Users column match against <strong>user full Name</strong> as returned internally; blocked
-                                still uses username. Prefer <strong>Allowed Roles</strong> for threshold exemptions to avoid
-                                ambiguity.
-                            </li>
-                            <li class="slds-var-m-vertical_xx-small">
-                                <strong>MAX_PERMISSION_SETS rules:</strong> Only the User and Role allow/block columns are
-                                applied. Allowed/Blocked Permission Sets and Profiles on the same record are not read for
-                                this mode. Counts include only <em>custom</em> (non profile-owned) permission set
-                                assignments per active user.
-                            </li>
-                        </ul>
+    <template lwc:elseif={hasRules}>
+        <p class="rm-summary">
+            {totalRuleCount} active rule(s) across {frameworkCount} framework(s).
+        </p>
 
-                        <h3 class="slds-text-title_caps slds-var-m-bottom_x-small">Nuances And Tips</h3>
-                        <ul class="slds-list_dotted slds-var-m-bottom_small">
-                            <li class="slds-var-m-vertical_xx-small">
-                                Use Permission Explorer for valid <code>Permissions*</code> (and threshold) strings to
-                                paste into Forbidden Permission.
-                            </li>
-                            <li class="slds-var-m-vertical_xx-small">
-                                Object-level <code>ViewAllRecords</code> / <code>ModifyAllRecords</code> differs from global
-                                <code>PermissionsViewAllData</code> / <code>PermissionsModifyAllData</code>; model both if
-                                policies require it.
-                            </li>
-                            <li class="slds-var-m-vertical_xx-small">
-                                Profiles appear as Permission Sets with “owned by profile” in Salesforce data model;
-                                Allowed/Blocked Profiles use the Profile’s friendly name shown in Setup.
-                            </li>
-                            <li class="slds-var-m-vertical_xx-small">
-                                Permission-set assignments with only inactive assignees never satisfy “coverage” exemptions.
-                            </li>
-                            <li class="slds-var-m-vertical_xx-small">
-                                After changing rules: run <strong>Run scan</strong> from the Dashboard (schedule or manual).
-                                Existing violation rows are not rewritten retroactively.
-                            </li>
-                        </ul>
+        <template for:each={rulesByFramework} for:item="group">
+            <div key={group.framework} class="fw-section" data-fw={group.framework}>
+                <div class="fw-header" style={group.headerBorderStyle}>
+                    <div class="fw-header__left">
+                        <span class="fw-header__name">{group.framework}</span>
+                        <template lwc:if={group.description}>
+                            <span class="fw-header__desc">{group.description}</span>
+                        </template>
                     </div>
-                </lightning-accordion-section>
-            </lightning-accordion>
+                    <span class="fw-header__badge">{group.ruleCountLabel}</span>
+                </div>
 
-            <template lwc:if={isLoading}>
-                <lightning-spinner alternative-text="Loading Rules..." size="medium"></lightning-spinner>
-            </template>
-            <template lwc:else>
-                <template lwc:if={hasError}>
-                    <div class="slds-notify slds-notify_alert slds-theme_error">
-                        <p>{wireErrorMessage}</p>
-                    </div>
-                </template>
-                <template lwc:else>
-                    <template lwc:if={hasRules}>
-                        <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_medium">
-                            {totalRuleCount} Active Rule(s) Across {frameworkCount} Framework(s).
-                            Edit Rules Under The Compliance Rules Tab In This App Or In The Salesforce Object UI.
-                        </p>
-                        <lightning-accordion allow-multiple-sections-open>
-                            <template for:each={rulesByFramework} for:item="group">
-                                <lightning-accordion-section
-                                    key={group.framework}
-                                    name={group.framework}
-                                    label={group.sectionLabel}>
-                                    <div class="slds-grid slds-wrap slds-gutters">
-                                        <template for:each={group.rules} for:item="rule">
-                                            <div key={rule.Id} class="slds-col slds-size_1-of-1 slds-large-size_1-of-2 slds-var-m-bottom_small">
-                                                <div class="slds-box rule-card">
-                                                    <div class="slds-grid slds-grid_align-spread slds-var-m-bottom_x-small">
-                                                        <div>
-                                                            <span class={rule.severityBadgeClass}>{rule.Severity__c}</span>
-                                                        </div>
-                                                        <label class="slds-grid slds-grid_vertical-align-center">
-                                                            <span class="slds-assistive-text">Copy Rule Code</span>
-                                                            <lightning-button-icon
-                                                                icon-name="utility:copy"
-                                                                variant="bare"
-                                                                alternative-text="Copy Rule Code"
-                                                                title="Copy Rule Code"
-                                                                data-rule-code={rule.Rule_Code__c}
-                                                                onclick={handleCopyRule}>
-                                                            </lightning-button-icon>
-                                                        </label>
-                                                    </div>
-                                                    <p class="slds-text-heading_small slds-var-m-bottom_xx-small">
-                                                        <a
-                                                            href="#"
-                                                            class="rule-name-link"
-                                                            data-record-id={rule.Id}
-                                                            onclick={handleOpenRule}
-                                                        >
-                                                            {rule.Rule_Display_Name__c}
-                                                        </a>
-                                                    </p>
-                                                    <p class="slds-text-body_small slds-text-color_weak slds-var-m-bottom_xx-small">Code: {rule.Rule_Code__c}</p>
-                                                    <p class="slds-text-body_small slds-var-m-bottom_x-small">{rule.Rule_Description__c}</p>
-                                                    <div class="slds-text-body_small slds-text-color_weak">
-                                                        <template lwc:if={rule.Object_API_Name__c}>
-                                                            <span><strong>Object:</strong> {rule.Object_API_Name__c}</span>
-                                                            <template lwc:if={rule.Field_API_Name__c}>
-                                                                &nbsp;&bull;&nbsp;<span><strong>Field:</strong> {rule.Field_API_Name__c}</span>
-                                                            </template>
-                                                            &nbsp;&bull;&nbsp;
-                                                        </template>
-                                                        <span><strong>Permission:</strong> {rule.Forbidden_Permission__c}</span>
-                                                    </div>
-                                                    <template lwc:if={rule.hasBypassSummary}>
-                                                        <p class="slds-text-body_small slds-var-m-top_xx-small slds-hyphenate">
-                                                            <template lwc:if={rule.bypassAllowedLine}>
-                                                                <span><strong>Exempt:</strong> {rule.bypassAllowedLine}</span>
-                                                            </template>
-                                                            <template lwc:if={rule.bypassBlockedLine}>
-                                                                <template lwc:if={rule.bypassAllowedLine}>
-                                                                    <span> &bull; </span>
-                                                                </template>
-                                                                <span><strong>No bypass:</strong> {rule.bypassBlockedLine}</span>
-                                                            </template>
-                                                        </p>
-                                                    </template>
-                                                </div>
-                                            </div>
-                                        </template>
-                                    </div>
-                                </lightning-accordion-section>
-                            </template>
-                        </lightning-accordion>
-                    </template>
-                    <template lwc:else>
-                        <div class="slds-align_absolute-center slds-var-p-vertical_large slds-text-align_center">
-                            <lightning-icon icon-name="utility:rules" size="large"></lightning-icon>
-                            <div class="slds-var-m-top_medium">
-                                <p class="slds-text-heading_medium">No Active Rules Configured</p>
-                                <p class="slds-text-body_regular slds-var-m-bottom_medium">
-                                    Create Compliance Rule Records Under The Compliance Rules Tab.
-                                </p>
-                                <lightning-button
-                                    variant="neutral"
-                                    label="Open Compliance Rules Tab"
-                                    onclick={navigateToComplianceRuleList}>
-                                </lightning-button>
+                <div class="rules-grid">
+                    <template for:each={group.rules} for:item="rule">
+                        <div key={rule.Id} class="rule-card">
+                            <div class="rule-card__top">
+                                <span class={rule.sevBadgeClass}>{rule.Severity__c}</span>
+                                <button class="dw-btn dw-btn--icon" aria-label="Copy rule code" data-rule-code={rule.Rule_Code__c} onclick={handleCopyRule}>
+                                    <lightning-icon icon-name="utility:copy" size="x-small"></lightning-icon>
+                                </button>
                             </div>
+                            <a href="#"
+                               class="rule-card__name"
+                               data-record-id={rule.Id}
+                               onclick={handleOpenRule}>{rule.Rule_Display_Name__c}</a>
+                            <p class="rule-card__code">{rule.Rule_Code__c}</p>
+                            <p class="rule-card__desc">{rule.Rule_Description__c}</p>
+                            <template lwc:if={rule.Forbidden_Permission__c}>
+                                <span class="rule-card__perm">{rule.Forbidden_Permission__c}</span>
+                            </template>
+                            <template lwc:if={rule.hasBypassSummary}>
+                                <p class="rule-card__bypass">
+                                    <template lwc:if={rule.bypassAllowedLine}>
+                                        <span><strong>Exempt:</strong> {rule.bypassAllowedLine}</span>
+                                    </template>
+                                    <template lwc:if={rule.bypassBlockedLine}>
+                                        <span> &bull; <strong>No bypass:</strong> {rule.bypassBlockedLine}</span>
+                                    </template>
+                                </p>
+                            </template>
                         </div>
                     </template>
-                </template>
-            </template>
-        </div>
-    </lightning-card>
+                </div>
+            </div>
+        </template>
+    </template>
+
+    <template lwc:else>
+        <template lwc:if={isLoading}></template>
+        <template lwc:elseif={hasError}></template>
+        <template lwc:else>
+            <div class="dw-empty-state">
+                <lightning-icon icon-name="utility:rules" size="large"></lightning-icon>
+                <p class="dw-empty-state__title">No Active Rules Configured</p>
+                <p class="dw-empty-state__body">Create compliance rule records to get started.</p>
+                <button class="dw-btn" aria-label="Open compliance rules list" onclick={navigateToComplianceRuleList}>
+                    Open Compliance Rules
+                </button>
+            </div>
+        </template>
+    </template>
 </template>

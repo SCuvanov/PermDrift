@@ -1,10 +1,98 @@
-.table-wrap {
-    overflow-x: auto;
+:host { display: block; padding: 24px 28px; background: #f4f6f9; min-height: 100%; box-sizing: border-box; }
+
+.pe-intro {
+    font-size: 12px;
+    color: #5e6b7a;
+    margin: 0 0 14px;
+    line-height: 1.5;
+}
+.pe-intro code {
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 11px;
+    background: #f0f2f5;
+    border-radius: 4px;
+    padding: 1px 5px;
 }
 
-.explorer-tabs lightning-button-group {
+/* ── Custom tab strip ────────────────────────────────────────── */
+.perm-tabs {
     display: flex;
+    border-bottom: 1.5px solid #e1e4e8;
     flex-wrap: wrap;
-    gap: var(--slds-spacing-xx-small);
-    row-gap: var(--slds-spacing-xx-small);
+    padding: 0 4px;
+    margin-bottom: 10px;
+}
+.perm-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 18px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #5e6b7a;
+    cursor: pointer;
+    border: none;
+    background: none;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    margin-bottom: -1.5px;
+    font-family: inherit;
+    transition: color .15s, border-color .15s;
+}
+.perm-tab:hover { color: #0176d3; }
+.perm-tab:focus { outline: none; }
+.perm-tab--active { color: #0176d3; border-bottom-color: #0176d3; }
+
+.perm-tab__count {
+    background: #e8f4fd;
+    color: #0176d3;
+    border-radius: 10px;
+    padding: 1px 7px;
+    font-size: 10px;
+    font-weight: 700;
+}
+.perm-tab__count--active { background: #0176d3; color: #fff; }
+
+/* ── Tab help + count ────────────────────────────────────────── */
+.pe-tab-help  { font-size: 12px; color: #5e6b7a; margin: 0 0 12px; line-height: 1.5; }
+.pe-count-label { font-size: 11px; color: #9aa5b4; margin: 0 0 10px; }
+
+/* ── Search ──────────────────────────────────────────────────── */
+.pe-search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1.5px solid #c9cdd2;
+    border-radius: 8px;
+    padding: 0 12px;
+    height: 36px;
+    background: #fff;
+    margin-bottom: 10px;
+    --slds-c-icon-color-foreground: #5e6b7a;
+}
+.pe-search-input {
+    border: none;
+    outline: none;
+    font-size: 13px;
+    color: #181818;
+    font-family: inherit;
+    flex: 1;
+    background: transparent;
+}
+.pe-search-input::placeholder { color: #9aa5b4; }
+.pe-search-wrap:focus-within {
+    border-color: #0176d3;
+    box-shadow: 0 0 0 3px rgba(1,118,211,.3);
+}
+
+/* ── Table / empty / error ───────────────────────────────────── */
+.table-wrap { overflow-x: auto; }
+.pe-empty   { font-size: 13px; color: #5e6b7a; }
+.dw-error-banner {
+    background: #fdecea;
+    border: 1.5px solid #f7b9b6;
+    border-radius: 8px;
+    padding: 12px 16px;
+    color: #ba0517;
+    font-size: 13px;
 }

@@ -1,81 +1,97 @@
 import { LightningElement, api, track, wire } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
+import { CurrentPageReference } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { refreshApex } from '@salesforce/apex';
 import getViolations from '@salesforce/apex/DriftwatchLWCController.getViolations';
+import getUserIdByUsername from '@salesforce/apex/DriftwatchLWCController.getUserIdByUsername';
 import acknowledgeViolation from '@salesforce/apex/DriftwatchLWCController.acknowledgeViolation';
 
 const WHY_MAX = 220;
+const CHIP_MAX = 4;
 
 function nz(s) {
-    if (s == null) {
-        return '';
-    }
+    if (s == null) return '';
     const t = String(s).trim();
     return t === '' ? '' : t;
 }
 
 function truncate(s, maxLen) {
-    if (!s || s.length <= maxLen) {
-        return s;
-    }
-    return s.slice(0, Math.max(0, maxLen - 1)).trimEnd() + '\u2026';
+    if (!s || s.length <= maxLen) return s;
+    return s.slice(0, Math.max(0, maxLen - 1)).trimEnd() + '…';
 }
 
-/** Design handoff: max 4 chips, remainder as +N (Compact Row). */
-const PRINCIPAL_CHIP_MAX = 4;
-
-function principalChips(principal) {
-    const p = nz(principal);
-    if (!p) {
-        return { chips: [], overflow: 0 };
-    }
-    const rawParts = p.split(/[,;|]/).map((t) => t.trim()).filter(Boolean);
-    const list = rawParts.length > 1 ? rawParts : [p];
-    const chips = list.slice(0, PRINCIPAL_CHIP_MAX);
-    const overflow = Math.max(0, list.length - PRINCIPAL_CHIP_MAX);
-    return { chips, overflow };
+function makeChips(raw, delimiter = /[,;|]/) {
+    const p = nz(raw);
+    if (!p) return { chips: [], overflow: 0 };
+    const parts = p.split(delimiter).map(t => t.trim()).filter(Boolean);
+    const list = parts.length > 1 ? parts : [p];
+    return {
+        chips: list.slice(0, CHIP_MAX),
+        overflow: Math.max(0, list.length - CHIP_MAX)
+    };
 }
 
-/** Prefer semicolon-delimited Impacted_Users__c from server; else Offending_Principal__c. */
-function violatedUserChips(impactedField, fallbackPrincipal) {
+function makeUserChips(impactedField) {
     const im = nz(impactedField);
-    if (im) {
-        const list = im
-            .split(';')
-            .map((t) => t.trim())
-            .filter(Boolean);
-        const chips = list.slice(0, PRINCIPAL_CHIP_MAX);
-        const overflow = Math.max(0, list.length - PRINCIPAL_CHIP_MAX);
-        return { chips, overflow };
+    if (!im) return { chips: [], overflow: 0 };
+    const list = im.split(';').map(t => t.trim()).filter(Boolean);
+    return {
+        chips: list.slice(0, CHIP_MAX),
+        overflow: Math.max(0, list.length - CHIP_MAX)
+    };
+}
+
+/** Username from evaluator format "Full Name (user@company.com)". */
+function usernameFromImpactedUserLabel(label) {
+    const m = nz(label).match(/\(([^)]+)\)\s*$/);
+    return m ? m[1].trim() : '';
+}
+
+function localDateKey(iso) {
+    if (!iso) return '_nodate';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '_nodate';
+    const y = d.getFullYear();
+    const mo = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${mo}-${day}`;
+}
+
+function dateGroupLabel(dateKey) {
+    if (dateKey === '_nodate') {
+        return 'Detection date unknown';
     }
-    return principalChips(fallbackPrincipal);
+    const d = new Date(`${dateKey}T12:00:00`);
+    if (Number.isNaN(d.getTime())) {
+        return dateKey;
+    }
+    return d.toLocaleDateString(undefined, {
+        weekday: 'long',
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+    });
 }
 
 function enrichViolation(v) {
-    const rule = v.Rule__r || {};
-    const forbidden = nz(rule.Forbidden_Permission__c);
-    const principal = nz(v.Offending_Principal__c);
-    const obj = nz(v.Object_API_Name__c);
-    const fld = nz(v.Field_API_Name__c);
-    const framework = nz(v.Framework__c);
-    const userCount = v.Offending_User_Count__c;
-    const ruleCode = nz(rule.Rule_Code__c);
-    const rawWhy = nz(rule.Rule_Description__c);
+    const rule       = v.Rule__r || {};
+    const forbidden  = nz(rule.Forbidden_Permission__c);
+    const principal  = nz(v.Offending_Principal__c);
+    const obj        = nz(v.Object_API_Name__c);
+    const fld        = nz(v.Field_API_Name__c);
+    const userCount  = v.Offending_User_Count__c;
+    const rawWhy     = nz(rule.Rule_Description__c);
 
     let scopePart = '';
-    if (obj && fld) {
-        scopePart = `${obj}.${fld}`;
-    } else if (obj) {
-        scopePart = `${obj} (object)`;
-    } else {
-        scopePart = 'Org-wide / system';
-    }
+    if (obj && fld)      scopePart = `${obj}.${fld}`;
+    else if (obj)        scopePart = `${obj} (object)`;
+    else                 scopePart = 'Org-wide / system';
 
     let causeLine = '';
     if (forbidden && forbidden.toUpperCase().startsWith('MAX_PERMISSION_SETS:')) {
         const cap = forbidden.slice('MAX_PERMISSION_SETS:'.length).trim() || '?';
-        const uc = userCount != null ? String(userCount) : '?';
+        const uc  = userCount != null ? String(userCount) : '?';
         causeLine = `${principal} exceeds limit (${cap} max custom PS / user) — ${uc} assignment(s) on this user.`;
     } else if (forbidden && obj && fld) {
         causeLine = `${forbidden} applies to ${scopePart}; granted via ${principal}.`;
@@ -89,46 +105,12 @@ function enrichViolation(v) {
         causeLine = 'Compliance check produced this violation.';
     }
 
-    const technical = nz(v.Technical_Cause__c);
-    const cardWhatLine = technical || causeLine;
-
-    const metaParts = [];
-    if (ruleCode) {
-        metaParts.push(ruleCode);
-    }
-    metaParts.push(scopePart);
-    if (framework) {
-        metaParts.push(framework);
-    }
-    const usersLabel =
-        userCount != null && userCount !== '' ? `${userCount} affected user${Number(userCount) === 1 ? '' : 's'}` : null;
-    if (usersLabel) {
-        metaParts.push(usersLabel);
-    }
-    if (v.Detected_At__c) {
-        try {
-            const d = new Date(v.Detected_At__c);
-            if (!Number.isNaN(d.getTime())) {
-                metaParts.push(
-                    d.toLocaleString(undefined, {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                        hour: '2-digit',
-                        minute: '2-digit'
-                    })
-                );
-            }
-        } catch {
-            /* ignore */
-        }
-    }
-    metaParts.push(nz(v.Status__c) || 'Open');
+    const cardWhatLine = nz(v.Technical_Cause__c) || causeLine;
 
     let ctxLine = '';
     if (forbidden && forbidden.toUpperCase().startsWith('MAX_PERMISSION_SETS:')) {
         const cap = forbidden.slice('MAX_PERMISSION_SETS:'.length).trim() || '?';
-        const uc = userCount != null ? String(userCount) : '?';
+        const uc  = userCount != null ? String(userCount) : '?';
         ctxLine = `${uc} custom PS assignment(s); policy limits to ${cap} per user`;
     } else if (forbidden && (obj || fld)) {
         ctxLine = `${forbidden} · ${scopePart}`;
@@ -137,7 +119,7 @@ function enrichViolation(v) {
     } else if (obj || fld) {
         ctxLine = scopePart;
     } else {
-        ctxLine = principal ? `${principal}` : 'See summary';
+        ctxLine = principal ? principal : 'See summary';
     }
 
     let detectedDisplay = '';
@@ -146,128 +128,122 @@ function enrichViolation(v) {
             const d = new Date(v.Detected_At__c);
             if (!Number.isNaN(d.getTime())) {
                 detectedDisplay = d.toLocaleString(undefined, {
-                    month: 'short',
-                    day: 'numeric',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
+                    month: 'short', day: 'numeric', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit'
                 });
             }
-        } catch {
-            detectedDisplay = '';
-        }
+        } catch { /* ignore */ }
     }
 
-    const violatedChipResult = violatedUserChips(v.Impacted_Users__c, principal);
-    const cardPrincipalChips = violatedChipResult.chips;
-    const cardPrincipalChipOverflow = violatedChipResult.overflow;
-    const cardPrincipalChipItems = cardPrincipalChips.map((label, idx) => ({
-        key: `${v.Id}-pchip-${idx}`,
-        label
+    // User chips — from Impacted_Users__c (semicolon-delimited)
+    const userChipResult  = makeUserChips(v.Impacted_Users__c);
+    const cardUserChipItems = userChipResult.chips.map((label, idx) => {
+        const userUsername = usernameFromImpactedUserLabel(label);
+        return {
+            key: `${v.Id}-uc-${idx}`,
+            label,
+            userUsername
+        };
+    });
+    const cardUserChipOverflow = userChipResult.overflow;
+
+    // Profile chips — from Offending_Principal__c (comma/semicolon/pipe-delimited)
+    const profileChipResult  = makeChips(principal);
+    const cardProfileChipItems = profileChipResult.chips.map((label, idx) => ({
+        key: `${v.Id}-pc-${idx}`, label
     }));
+    const cardProfileCount = profileChipResult.chips.length + profileChipResult.overflow || 1;
 
-    const cardHasChips =
-        cardPrincipalChipItems.length > 0 || cardPrincipalChipOverflow > 0;
-    const showUsersImpactedStat =
-        v.Offending_User_Count__c != null && nz(String(v.Offending_User_Count__c)) !== '';
-    const cardHasStatsRow = showUsersImpactedStat || cardHasChips;
+    const showUsersImpactedStat = userCount != null && nz(String(userCount)) !== '';
+    const cardHasUsersRow  = showUsersImpactedStat || cardUserChipItems.length > 0 || cardUserChipOverflow > 0;
+    const cardHasProfileRow = cardProfileChipItems.length > 0 || Boolean(forbidden);
 
+    const isAcknowledged = (nz(v.Status__c).toLowerCase() === 'acknowledged');
+
+    const isCritical = v.Severity__c === 'Critical';
     return {
         ...v,
-        severityIconName: v.Severity__c === 'Critical' ? 'utility:error' : 'utility:warning',
-        severityBarClass:
-            v.Severity__c === 'Critical'
-                ? 'violation-card__severity-bar violation-card__severity-bar_critical'
-                : 'violation-card__severity-bar violation-card__severity-bar_warning',
-        severityLabelClass:
-            v.Severity__c === 'Critical'
-                ? 'violation-card__sev-label violation-card__sev-label_critical'
-                : 'violation-card__sev-label violation-card__sev-label_warning',
-        severityIconSlotClass:
-            v.Severity__c === 'Critical'
-                ? 'violation-card__sev-icon-slot violation-card__sev-icon-slot_critical'
-                : 'violation-card__sev-icon-slot violation-card__sev-icon-slot_warning',
-        severityLitClass:
-            v.Severity__c === 'Critical'
-                ? 'violation-card__severity-lit'
-                : 'violation-card__severity-lit violation-card__severity-lit_warn',
+        isCritical,
+        severityIconName:         isCritical ? 'utility:priority' : 'utility:warning',
+        severityIconWrapperClass: isCritical
+            ? 'vio-sev-icon-wrap vio-sev-icon-wrap--critical'
+            : 'vio-sev-icon-wrap vio-sev-icon-wrap--warning',
+        severityBarClass:  isCritical ? 'vio-card__bar vio-card__bar--critical' : 'vio-card__bar vio-card__bar--warning',
+        severityLabelClass: isCritical ? 'vio-card__sev-label vio-card__sev-label--critical' : 'vio-card__sev-label vio-card__sev-label--warning',
+        cardClass:         isAcknowledged ? 'vio-card vio-card--acked' : 'vio-card',
         cardWhatLine,
-        cardCauseLine: causeLine,
-        cardMetaLine: metaParts.filter(Boolean).join(' \u2022 '),
         cardViolationContext: ctxLine,
-        cardDetectedDisplay: detectedDisplay,
-        cardHasRuleLink: Boolean(v.Rule__c),
-        ruleLinkLabel: v.Rule__c ? nz(v.Rule_Name__c) || 'View rule' : '',
-        displayRuleNamePlain: nz(v.Rule_Name__c) || '\u2014',
-        cardPrincipalChipItems,
-        cardPrincipalChipOverflow,
-        cardHasChips,
+        cardDetectedDisplay:  detectedDisplay,
+        cardHasRuleLink:      Boolean(v.Rule__c),
+        ruleLinkLabel:        v.Rule__c ? nz(v.Rule_Name__c) || 'View rule' : '',
+        displayRuleNamePlain: nz(v.Rule_Name__c) || '—',
+        cardUserChipItems,
+        cardUserChipOverflow,
+        cardHasUsersRow,
+        cardProfileChipItems,
+        cardProfileCount,
+        cardHasProfileRow,
+        cardForbiddenPermission: forbidden,
         showUsersImpactedStat,
-        cardHasStatsRow,
-        cardUserCountDisplay:
-            v.Offending_User_Count__c != null && nz(String(v.Offending_User_Count__c)) !== ''
-                ? String(v.Offending_User_Count__c)
-                : '',
-        cardWhyLine: rawWhy ? truncate(rawWhy, WHY_MAX) : null,
-        cardHasWhy: Boolean(rawWhy),
-        cardWhyFull: rawWhy || null
+        cardUserCountDisplay: showUsersImpactedStat ? String(userCount) : '',
+        cardWhyFull:  rawWhy || null,
+        cardWhyLine:  rawWhy ? truncate(rawWhy, WHY_MAX) : null,
+        isAcknowledged
     };
 }
 
 export default class DriftwatchViolationList extends NavigationMixin(LightningElement) {
     @api scanRunId;
-    @track severityFilter = '';
-    @track frameworkFilter = '';
-    @track isModalOpen = false;
+
+    @track severityFilter   = '';
+    @track frameworkFilter  = '';
+    @track isModalOpen      = false;
     @track selectedViolation = null;
     @track acknowledgeNotes = '';
-    @track isAcknowledging = false;
-    @track sortedBy = 'Detected_At__c';
-    @track sortedDirection = 'desc';
+    @track isAcknowledging  = false;
+    @track sortedBy         = 'Detected_At__c';
+    @track sortedDirection  = 'desc';
 
     wiredViolationsResult;
 
-    /**
-     * Wire skips the server request when any reactive param is undefined.
-     * Parent may omit scan-run-id until a history row is chosen — normalize to '' so getViolations always runs.
-     */
+    /** Read severity pre-filter from page state (set by dashboard tile navigation). */
+    @wire(CurrentPageReference)
+    handlePageRef(pageRef) {
+        if (pageRef && pageRef.state && pageRef.state.c__severity) {
+            this.severityFilter = pageRef.state.c__severity;
+        }
+    }
+
     get normalizedScanRunId() {
         return this.scanRunId == null || this.scanRunId === '' ? '' : this.scanRunId;
     }
 
     @wire(getViolations, {
         scanRunId: '$normalizedScanRunId',
-        severity: '$severityFilter',
+        severity:  '$severityFilter',
         framework: '$frameworkFilter'
     })
     wiredViolations(result) {
         this.wiredViolationsResult = result;
     }
 
-    /** Parent may call after Run Scan so the list reloads (same wire params keep old data otherwise). */
     @api
     refreshViolations() {
-        if (this.wiredViolationsResult) {
-            return refreshApex(this.wiredViolationsResult);
-        }
-        return Promise.resolve();
+        return this.wiredViolationsResult ? refreshApex(this.wiredViolationsResult) : Promise.resolve();
     }
 
     get violations() {
         const data = this.wiredViolationsResult && this.wiredViolationsResult.data;
         if (!data) return [];
-        return data.map((v) => enrichViolation(v));
+        return data.map(v => enrichViolation(v));
     }
 
     get sortedViolations() {
         const list = [...this.violations];
         const field = this.sortedBy;
-        const multiplier = this.sortedDirection === 'asc' ? 1 : -1;
-
+        const mult  = this.sortedDirection === 'asc' ? 1 : -1;
         list.sort((a, b) => {
-            let va = a[field];
-            let vb = b[field];
-
+            let va = a[field], vb = b[field];
             if (field === 'Detected_At__c') {
                 va = va ? Date.parse(va) : 0;
                 vb = vb ? Date.parse(vb) : 0;
@@ -278,141 +254,143 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
                 va = (va != null ? String(va) : '').toLowerCase();
                 vb = (vb != null ? String(vb) : '').toLowerCase();
             }
-
-            if (va < vb) {
-                return -1 * multiplier;
-            }
-            if (va > vb) {
-                return 1 * multiplier;
-            }
-            return 0;
+            return va < vb ? -mult : va > vb ? mult : 0;
         });
-
         return list;
     }
 
-    get sortFieldOptions() {
-        return [
-            { label: 'Detected At', value: 'Detected_At__c' },
-            { label: 'Rule Name', value: 'Rule_Name__c' },
-            { label: 'Violation Number', value: 'Name' },
-            { label: 'Severity', value: 'Severity__c' },
-            { label: 'Framework', value: 'Framework__c' },
-            { label: 'Offending Principal', value: 'Offending_Principal__c' },
-            { label: 'Affected Users', value: 'Offending_User_Count__c' },
-            { label: 'Status', value: 'Status__c' }
-        ];
+    get groupedViolations() {
+        const list = this.sortedViolations;
+        const bucketOrder = [];
+        const buckets = new Map();
+        for (const row of list) {
+            const dateKey = localDateKey(row.Detected_At__c);
+            if (!buckets.has(dateKey)) {
+                buckets.set(dateKey, []);
+                bucketOrder.push(dateKey);
+            }
+            buckets.get(dateKey).push(row);
+        }
+        return bucketOrder.map(dateKey => ({
+            dateKey,
+            dateLabel: dateGroupLabel(dateKey),
+            rows: buckets.get(dateKey)
+        }));
     }
 
-    get sortDirectionOptions() {
-        return [
-            { label: 'Ascending', value: 'asc' },
-            { label: 'Descending', value: 'desc' }
-        ];
+    get criticalCount() {
+        return this.violations.filter(v => v.Severity__c === 'Critical').length;
+    }
+
+    get warningCount() {
+        return this.violations.filter(v => v.Severity__c === 'Warning').length;
     }
 
     get isLoading() {
         const r = this.wiredViolationsResult;
-        if (!r) {
-            return true;
-        }
-        if (r.error) {
-            return false;
-        }
+        if (!r) return true;
+        if (r.error) return false;
         return r.data === undefined;
     }
 
-    get hasError() {
-        return this.wiredViolationsResult && this.wiredViolationsResult.error;
-    }
-
-    get error() {
-        return this.wiredViolationsResult && this.wiredViolationsResult.error;
-    }
+    get hasError()  { return !!(this.wiredViolationsResult && this.wiredViolationsResult.error); }
+    get hasViolations() { return this.violations.length > 0; }
 
     get wireErrorMessage() {
-        const e = this.error;
-        if (!e) {
-            return '';
-        }
-        if (typeof e.body === 'string') {
-            return e.body;
-        }
-        if (e.body && e.body.message != null) {
-            return String(e.body.message);
-        }
+        const e = this.wiredViolationsResult && this.wiredViolationsResult.error;
+        if (!e) return '';
+        if (typeof e.body === 'string') return e.body;
+        if (e.body && e.body.message != null) return String(e.body.message);
         if (Array.isArray(e.body) && e.body.length > 0) {
             const first = e.body[0];
-            if (first && first.message != null) {
-                return String(first.message);
-            }
+            if (first && first.message != null) return String(first.message);
         }
         return e.message != null ? String(e.message) : 'Failed to load violations.';
     }
 
-    get hasViolations() {
-        return this.violations.length > 0;
-    }
-
     get hasActiveFilters() {
-        return !!(
-            this.severityFilter ||
-            this.frameworkFilter ||
-            (this.scanRunId != null && this.scanRunId !== '')
-        );
+        return !!(this.severityFilter || this.frameworkFilter ||
+                  (this.scanRunId != null && this.scanRunId !== ''));
     }
 
     get severityOptions() {
+        const active = this.severityFilter;
         return [
-            { label: 'All Severities', value: '' },
-            { label: 'Critical', value: 'Critical' },
-            { label: 'Warning', value: 'Warning' }
+            { label: 'All Severities', value: '',         selected: active === '' },
+            { label: 'Critical',       value: 'Critical', selected: active === 'Critical' },
+            { label: 'Warning',        value: 'Warning',  selected: active === 'Warning' }
         ];
     }
 
-    get frameworkOptions() {
+    get sortFieldOptions() {
+        const active = this.sortedBy;
         return [
-            { label: 'All Frameworks', value: '' },
-            { label: 'SOC2', value: 'SOC2' },
-            { label: 'HIPAA', value: 'HIPAA' },
-            { label: 'Internal', value: 'Internal' },
-            { label: 'Salesforce Baseline', value: 'Salesforce Baseline' }
+            { label: 'Detected At',         value: 'Detected_At__c',         selected: active === 'Detected_At__c' },
+            { label: 'Rule Name',            value: 'Rule_Name__c',            selected: active === 'Rule_Name__c' },
+            { label: 'Violation Number',     value: 'Name',                   selected: active === 'Name' },
+            { label: 'Severity',             value: 'Severity__c',            selected: active === 'Severity__c' },
+            { label: 'Framework',            value: 'Framework__c',           selected: active === 'Framework__c' },
+            { label: 'Offending Principal',  value: 'Offending_Principal__c', selected: active === 'Offending_Principal__c' },
+            { label: 'Affected Users',       value: 'Offending_User_Count__c',selected: active === 'Offending_User_Count__c' },
+            { label: 'Status',               value: 'Status__c',              selected: active === 'Status__c' }
         ];
     }
 
-    handleSeverityChange(event) {
-        this.severityFilter = event.detail.value;
+    get sortDirectionOptions() {
+        const active = this.sortedDirection;
+        return [
+            { label: 'Ascending',  value: 'asc',  selected: active === 'asc' },
+            { label: 'Descending', value: 'desc', selected: active === 'desc' }
+        ];
     }
 
-    handleFrameworkChange(event) {
-        this.frameworkFilter = event.detail.value;
-    }
+    handleSeverityChange(event)       { this.severityFilter  = event.target.value; }
+    handleFrameworkChange(event)      { this.frameworkFilter = event.target.value; }
+    handleSortFieldChange(event)      { this.sortedBy        = event.target.value; }
+    handleSortDirectionChange(event)  { this.sortedDirection = event.target.value; }
 
     handleClearFilters() {
-        this.severityFilter = '';
+        this.severityFilter  = '';
         this.frameworkFilter = '';
     }
 
-    handleSortFieldChange(event) {
-        this.sortedBy = event.detail.value;
-    }
-
-    handleSortDirectionChange(event) {
-        this.sortedDirection = event.detail.value;
+    handleUserChipClick(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const username = event.currentTarget.dataset.username;
+        if (!username) return;
+        getUserIdByUsername({ username })
+            .then((userId) => {
+                if (!userId) {
+                    this.dispatchEvent(new ShowToastEvent({
+                        title: 'User not found',
+                        message: 'Could not open a user record for this login.',
+                        variant: 'warning'
+                    }));
+                    return;
+                }
+                this[NavigationMixin.Navigate]({
+                    type: 'standard__recordPage',
+                    attributes: { recordId: userId, actionName: 'view' }
+                });
+            })
+            .catch((error) => {
+                const msg = (error.body && error.body.message) ? error.body.message : 'Unable to look up user.';
+                this.dispatchEvent(new ShowToastEvent({
+                    title: 'Error',
+                    message: msg,
+                    variant: 'error'
+                }));
+            });
     }
 
     handleOpenViolationRecord(event) {
         event.preventDefault();
         const recordId = event.currentTarget.dataset.recordId;
-        if (!recordId) {
-            return;
-        }
+        if (!recordId) return;
         this[NavigationMixin.Navigate]({
             type: 'standard__recordPage',
-            attributes: {
-                recordId,
-                actionName: 'view'
-            }
+            attributes: { recordId, actionName: 'view' }
         });
     }
 
@@ -420,68 +398,46 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         event.preventDefault();
         event.stopPropagation();
         const ruleId = event.currentTarget.dataset.ruleId;
-        if (!ruleId) {
-            return;
-        }
+        if (!ruleId) return;
         this[NavigationMixin.Navigate]({
             type: 'standard__recordPage',
-            attributes: {
-                recordId: ruleId,
-                actionName: 'view'
-            }
+            attributes: { recordId: ruleId, actionName: 'view' }
         });
     }
 
     handleAcknowledgeClick(event) {
-        const id = event.currentTarget.dataset.violationId;
-        const row = this.violations.find((v) => v.Id === id);
-        if (!row) {
-            return;
-        }
+        const id  = event.currentTarget.dataset.violationId;
+        const row = this.violations.find(v => v.Id === id);
+        if (!row) return;
         this.selectedViolation = row;
-        this.acknowledgeNotes = '';
-        this.isModalOpen = true;
+        this.acknowledgeNotes  = '';
+        this.isModalOpen       = true;
     }
 
-    handleModalClose() {
-        this.isModalOpen = false;
-        this.selectedViolation = null;
-        this.acknowledgeNotes = '';
-    }
-
-    handleNotesChange(event) {
-        this.acknowledgeNotes = event.detail.value;
-    }
+    handleModalClose()  { this.isModalOpen = false; this.selectedViolation = null; this.acknowledgeNotes = ''; }
+    handleModalContentClick(event) { event.stopPropagation(); }
+    handleNotesChange(event) { this.acknowledgeNotes = event.target.value; }
 
     handleAcknowledge() {
         this.isAcknowledging = true;
-        acknowledgeViolation({
-            violationId: this.selectedViolation.Id,
-            notes: this.acknowledgeNotes
-        })
+        acknowledgeViolation({ violationId: this.selectedViolation.Id, notes: this.acknowledgeNotes })
             .then(() => {
-                this.dispatchEvent(
-                    new ShowToastEvent({
-                        title: 'Violation acknowledged',
-                        message: `"${this.selectedViolation.Name}" has been acknowledged.`,
-                        variant: 'success'
-                    })
-                );
+                this.dispatchEvent(new ShowToastEvent({
+                    title: 'Violation acknowledged',
+                    message: `${this.selectedViolation.Name} acknowledged.`,
+                    variant: 'success'
+                }));
                 this.handleModalClose();
                 refreshApex(this.wiredViolationsResult);
                 this.dispatchEvent(new CustomEvent('violationupdated'));
             })
             .catch((error) => {
-                this.dispatchEvent(
-                    new ShowToastEvent({
-                        title: 'Error',
-                        message: error.body ? error.body.message : 'Failed To Acknowledge Violation.',
-                        variant: 'error'
-                    })
-                );
+                this.dispatchEvent(new ShowToastEvent({
+                    title: 'Error',
+                    message: error.body ? error.body.message : 'Failed to acknowledge violation.',
+                    variant: 'error'
+                }));
             })
-            .finally(() => {
-                this.isAcknowledging = false;
-            });
+            .finally(() => { this.isAcknowledging = false; });
     }
 }

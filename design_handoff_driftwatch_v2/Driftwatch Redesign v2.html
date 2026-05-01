@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Driftwatch — SLDS 2 Redesign</title>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+  <style>
+    /* ================================================================
+       SLDS 2 / COSMOS DESIGN TOKENS
+       ================================================================ */
+    :root {
+      /* Colors */
+      --c-bg-page:        #f4f6f9;
+      --c-bg-card:        #ffffff;
+      --c-bg-hover:       #f8fafc;
+      --c-border:         #e1e4e8;
+      --c-border-strong:  #c9cdd2;
+      --c-brand:          #0176d3;
+      --c-brand-dark:     #014486;
+      --c-brand-tint:     #e8f4fd;
+      --c-critical:       #ba0517;
+      --c-critical-bg:    #fff0f0;
+      --c-critical-tint:  #fdecea;
+      --c-warning:        #dd7a01;
+      --c-warning-bg:     #fffbf0;
+      --c-warning-tint:   #fff4e5;
+      --c-success:        #2e844a;
+      --c-success-bg:     #eaf5ea;
+      --c-purple:         #7526e3;
+      --c-text-primary:   #181818;
+      --c-text-secondary: #444;
+      --c-text-weak:      #5e6b7a;
+      --c-text-weakest:   #9aa5b4;
+      /* Cosmos radii */
+      --r-card:   10px;
+      --r-btn:    24px;
+      --r-input:  6px;
+      --r-chip:   20px;
+      --r-badge:  6px;
+      --r-icon:   8px;
+      /* Shadows */
+      --shadow-card:   0 1px 4px rgba(0,0,0,.07), 0 4px 12px rgba(0,0,0,.05);
+      --shadow-modal:  0 8px 32px rgba(0,0,0,.22), 0 2px 8px rgba(0,0,0,.12);
+      --shadow-focus:  0 0 0 3px rgba(1,118,211,.3);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin:0; padding:0; height:100%; background:var(--c-bg-page); font-family:"Salesforce Sans",system-ui,-apple-system,Arial,sans-serif; color:var(--c-text-primary); font-size:14px; line-height:1.5; }
+    button { font-family:inherit; cursor:pointer; }
+    a { color:var(--c-brand); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    code { font-family:"SF Mono",Consolas,monospace; background:#f0f2f5; border-radius:4px; padding:1px 5px; font-size:12px; }
+
+    /* ================================================================
+       APP CHROME — SLDS 2 navigation bar
+       ================================================================ */
+    .dw-appbar {
+      background:#032d60;
+      display:flex; align-items:center; height:56px;
+      position:sticky; top:0; z-index:200;
+      box-shadow: 0 2px 8px rgba(0,0,0,.18);
+    }
+    .dw-appbar__brand {
+      display:flex; align-items:center; gap:10px;
+      padding:0 24px; border-right:1px solid rgba(255,255,255,.15);
+      height:100%; flex-shrink:0;
+    }
+    .dw-appbar__logo { width:28px; height:28px; }
+    .dw-appbar__name { font-size:15px; font-weight:700; color:#fff; letter-spacing:-.01em; }
+    .dw-appbar__tabs { display:flex; height:100%; padding:0 8px; overflow-x:auto; }
+    .dw-appbar__tab {
+      display:flex; align-items:center; padding:0 18px;
+      font-size:13px; font-weight:500; color:rgba(255,255,255,.72);
+      cursor:pointer; border:none; background:none;
+      border-bottom:3px solid transparent;
+      white-space:nowrap; transition:color .15s, border-color .15s, background .15s;
+    }
+    .dw-appbar__tab:hover { color:#fff; background:rgba(255,255,255,.08); }
+    .dw-appbar__tab.active { color:#fff; border-bottom-color:#fff; font-weight:700; }
+
+    /* ================================================================
+       PAGE LAYOUT
+       ================================================================ */
+    .dw-page { padding:24px 28px; max-width:1320px; margin:0 auto; }
+
+    /* ================================================================
+       PAGE HEADER — Cosmos style
+       ================================================================ */
+    .dw-page-header {
+      background:var(--c-bg-card);
+      border:1px solid var(--c-border);
+      border-radius:var(--r-card);
+      padding:18px 24px;
+      display:flex; align-items:center; justify-content:space-between;
+      margin-bottom:20px;
+      box-shadow:var(--shadow-card);
+    }
+    .dw-page-header__left { display:flex; align-items:center; gap:14px; }
+    .dw-ph-icon {
+      width:40px; height:40px; border-radius:var(--r-icon);
+      display:flex; align-items:center; justify-content:center; flex-shrink:0;
+    }
+    .dw-ph-icon.blue   { background:var(--c-brand); }
+    .dw-ph-icon.green  { background:var(--c-success); }
+    .dw-ph-icon.orange { background:var(--c-warning); }
+    .dw-ph-icon.red    { background:var(--c-critical); }
+    .dw-ph-icon.gray   { background:#5e6b7a; }
+    .dw-ph-icon.purple { background:var(--c-purple); }
+    .dw-page-header__title { font-size:20px; font-weight:700; color:var(--c-text-primary); margin:0; line-height:1.2; letter-spacing:-.02em; }
+    .dw-page-header__meta  { font-size:12px; color:var(--c-text-weak); margin-top:2px; }
+
+    /* ================================================================
+       METRIC TILES — Cosmos style
+       ================================================================ */
+    .dw-tiles { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:20px; }
+    .dw-tile {
+      background:var(--c-bg-card); border:1px solid var(--c-border);
+      border-radius:var(--r-card); padding:22px 24px;
+      box-shadow:var(--shadow-card);
+      display:flex; flex-direction:column; gap:6px;
+      transition:box-shadow .2s, transform .2s;
+    }
+    .dw-tile.clickable { cursor:pointer; }
+    .dw-tile.clickable:hover { box-shadow:0 4px 16px rgba(0,0,0,.12); transform:translateY(-1px); }
+    .dw-tile__top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:4px; }
+    .dw-tile__label { font-size:11px; font-weight:700; color:var(--c-text-weak); text-transform:uppercase; letter-spacing:.08em; }
+    .dw-tile__num { font-size:44px; font-weight:800; line-height:1; margin:4px 0; letter-spacing:-.03em; }
+    .dw-tile__num.critical { color:var(--c-critical); }
+    .dw-tile__num.warning  { color:var(--c-warning); }
+    .dw-tile__num.neutral  { color:var(--c-text-primary); }
+    .dw-tile__desc { font-size:12px; color:var(--c-text-weak); line-height:1.4; }
+    .dw-tile--critical { border-left:4px solid var(--c-critical); }
+    .dw-tile--warning  { border-left:4px solid var(--c-warning); }
+    .dw-tile__icon-bg { width:36px; height:36px; border-radius:var(--r-icon); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .dw-tile__icon-bg.critical { background:var(--c-critical-tint); }
+    .dw-tile__icon-bg.warning  { background:var(--c-warning-tint); }
+    .dw-tile__icon-bg.neutral  { background:#f0f2f5; }
+
+    /* ================================================================
+       CARD SHELL
+       ================================================================ */
+    .dw-card {
+      background:var(--c-bg-card);
+      border:1px solid var(--c-border);
+      border-radius:var(--r-card);
+      box-shadow:var(--shadow-card);
+      overflow:hidden; margin-bottom:16px;
+    }
+    .dw-card__header { display:flex; align-items:center; justify-content:space-between; padding:16px 22px; border-bottom:1px solid var(--c-border); }
+    .dw-card__title  { font-size:14px; font-weight:700; color:var(--c-text-primary); display:flex; align-items:center; gap:8px; }
+    .dw-card__body   { padding:18px 22px; }
+
+    /* ================================================================
+       BUTTONS — SLDS 2 pill style
+       ================================================================ */
+    .dw-btn {
+      display:inline-flex; align-items:center; gap:6px;
+      border:1.5px solid var(--c-border-strong);
+      border-radius:var(--r-btn); padding:0 18px; height:34px;
+      font-size:13px; font-weight:600; cursor:pointer;
+      transition:background .15s, border-color .15s, box-shadow .15s;
+      white-space:nowrap; background:#fff; color:var(--c-brand);
+    }
+    .dw-btn:focus { outline:none; box-shadow:var(--shadow-focus); }
+    .dw-btn:hover { background:#f3f7fd; border-color:var(--c-brand); }
+    .dw-btn.brand { background:var(--c-brand); border-color:var(--c-brand); color:#fff; }
+    .dw-btn.brand:hover { background:var(--c-brand-dark); border-color:var(--c-brand-dark); }
+    .dw-btn.destructive { color:var(--c-critical); border-color:var(--c-critical); }
+    .dw-btn.destructive:hover { background:var(--c-critical-tint); }
+    .dw-btn.sm { height:28px; font-size:12px; padding:0 13px; }
+    .dw-btn:disabled { opacity:.5; cursor:not-allowed; }
+
+    /* ================================================================
+       FORM ELEMENTS — Cosmos style
+       ================================================================ */
+    .dw-form-label { font-size:11px; font-weight:700; color:var(--c-text-secondary); display:block; margin-bottom:5px; text-transform:uppercase; letter-spacing:.05em; }
+    .dw-select, .dw-input {
+      height:34px; border:1.5px solid var(--c-border-strong);
+      border-radius:var(--r-input); font-size:13px; color:var(--c-text-primary);
+      padding:0 12px; background:#fff; font-family:inherit;
+    }
+    .dw-select { min-width:148px; }
+    .dw-select:focus, .dw-input:focus { outline:none; box-shadow:var(--shadow-focus); border-color:var(--c-brand); }
+
+    /* ================================================================
+       STATUS BADGES & CHIPS — Cosmos style
+       ================================================================ */
+    .status-badge { display:inline-flex; align-items:center; gap:5px; font-size:11px; font-weight:700; border-radius:var(--r-badge); padding:3px 11px; }
+    .status-badge.completed { background:var(--c-success-bg); color:var(--c-success); }
+    .status-badge.failed    { background:var(--c-critical-tint); color:var(--c-critical); }
+    .status-badge.running   { background:var(--c-brand-tint); color:var(--c-brand); }
+    .trigger-chip { font-size:11px; font-weight:600; background:#f0f2f5; border:1.5px solid var(--c-border); border-radius:var(--r-chip); padding:2px 10px; color:var(--c-text-secondary); }
+    .trigger-chip.scheduled { background:var(--c-brand-tint); border-color:#b3d9f7; color:var(--c-brand); }
+    .trigger-chip.api       { background:#f3ecff; border-color:#c9a5f7; color:var(--c-purple); }
+    .sev-badge { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; border-radius:var(--r-badge); padding:2px 10px; }
+    .sev-badge.critical { background:var(--c-critical-tint); color:var(--c-critical); border:1px solid #f7b9b6; }
+    .sev-badge.warning  { background:var(--c-warning-tint); color:var(--c-warning); border:1px solid #fcd59a; }
+
+    /* ================================================================
+       VIOLATION CARDS — updated for SLDS 2 + spec changes
+       ================================================================ */
+    .vio-list { list-style:none; margin:0; padding:0; }
+    .vio-card {
+      background:var(--c-bg-card); border:1.5px solid var(--c-border);
+      border-radius:var(--r-card);
+      box-shadow:var(--shadow-card);
+      overflow:hidden; margin-bottom:12px;
+      transition:box-shadow .2s;
+    }
+    .vio-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.1); }
+    .vio-card__top { display:flex; align-items:stretch; }
+    .vio-card__bar { width:5px; flex-shrink:0; }
+    .vio-card__bar.critical { background:var(--c-critical); }
+    .vio-card__bar.warning  { background:var(--c-warning); }
+    .vio-card__icon-col {
+      display:flex; flex-direction:column; align-items:center;
+      justify-content:center; padding:18px 14px 18px 18px; gap:5px; flex-shrink:0;
+    }
+    .vio-card__sev-label { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; }
+    .vio-card__sev-label.critical { color:var(--c-critical); }
+    .vio-card__sev-label.warning  { color:var(--c-warning); }
+    /* Main content area — flex column to allow top-row with detected */
+    .vio-card__main { flex:1; min-width:0; padding:14px 18px 14px 0; display:flex; flex-direction:column; }
+    .vio-card__header-row { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:4px; }
+    .vio-card__title-group { display:flex; flex-wrap:wrap; align-items:baseline; gap:8px; flex:1; min-width:0; }
+    .vio-card__id { font-size:11px; font-weight:700; color:var(--c-brand); letter-spacing:.05em; background:var(--c-brand-tint); border-radius:4px; padding:1px 7px; }
+    .vio-card__id:hover { text-decoration:underline; }
+    .vio-card__rule { font-size:14px; font-weight:700; color:var(--c-text-primary); }
+    /* Detected — top right */
+    .vio-card__detected { font-size:11px; color:var(--c-text-weak); white-space:nowrap; flex-shrink:0; display:flex; align-items:center; gap:4px; padding-top:2px; }
+    .vio-card__detected-lbl { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--c-text-weakest); }
+    .vio-card__summary { font-size:12px; color:#444; line-height:1.45; }
+    .vio-card__stats { display:flex; flex-wrap:wrap; gap:14px; margin-top:10px; align-items:center; }
+    .vio-card__stat-num { font-size:20px; font-weight:800; color:var(--c-text-primary); line-height:1; letter-spacing:-.02em; }
+    .vio-card__stat-lbl { font-size:10px; color:var(--c-text-weak); text-transform:uppercase; letter-spacing:.05em; }
+    .vio-card__chips { display:flex; flex-wrap:wrap; gap:5px; }
+    /* User chips as links */
+    .vio-card__chip {
+      background:#f0f2f5; border:1.5px solid var(--c-border);
+      border-radius:var(--r-chip); font-size:11px; color:var(--c-text-secondary);
+      padding:2px 10px; max-width:220px; overflow:hidden;
+      text-overflow:ellipsis; white-space:nowrap;
+      transition:background .15s, border-color .15s, color .15s;
+    }
+    a.vio-card__chip:hover { background:var(--c-brand-tint); border-color:var(--c-brand); color:var(--c-brand); text-decoration:none; }
+    .vio-card__chip.more { color:var(--c-brand); border-color:var(--c-brand); font-weight:700; background:var(--c-brand-tint); }
+    /* Profile chip — slightly warm tint to distinguish from user chips */
+    a.vio-card__chip--profile { background:#f5f0ff; border-color:#d4b8f7; color:#5e0ec0; }
+    a.vio-card__chip--profile:hover { background:#ede0ff; border-color:var(--c-purple); color:var(--c-purple); }
+    /* Permission chip — monospace, code-like */
+    .vio-card__chip--perm { font-family:"SF Mono",Consolas,monospace; font-size:10px; background:#f0f4f8; border-color:#c0cad4; color:#344860; letter-spacing:.02em; cursor:default; }
+    .vio-card__scope-row { font-size:11px; color:var(--c-text-weak); margin-top:8px; }
+    .vio-card__scope-lbl { font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--c-text-weakest); margin-right:4px; }
+    .vio-card__actions-row { display:flex; gap:8px; padding:12px 18px 14px 18px; border-top:1px solid var(--c-border); justify-content:flex-end; }
+    .ack-done-inline { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:700; color:var(--c-success); background:var(--c-success-bg); border:1px solid #b3d9b3; border-radius:var(--r-chip); padding:4px 12px; }
+
+    /* ================================================================
+       TOOLBAR
+       ================================================================ */
+    .dw-toolbar { display:flex; align-items:flex-end; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+    .dw-toolbar__group { display:flex; align-items:flex-end; gap:10px; flex:1; min-width:0; }
+    .dw-toolbar__filters { display:flex; align-items:flex-end; gap:10px; }
+
+    /* ================================================================
+       SUMMARY BAR
+       ================================================================ */
+    .dw-summary-bar { display:flex; align-items:center; gap:14px; padding:11px 18px; background:var(--c-bg-card); border:1.5px solid var(--c-border); border-radius:var(--r-card); margin-bottom:14px; font-size:12px; box-shadow:var(--shadow-card); }
+    .dw-summary-bar__item { display:flex; align-items:center; gap:6px; font-weight:700; }
+    .dw-summary-bar__dot { width:8px; height:8px; border-radius:50%; }
+    .dw-summary-bar__dot.critical { background:var(--c-critical); }
+    .dw-summary-bar__dot.warning  { background:var(--c-warning); }
+    .dw-summary-bar__count.critical { color:var(--c-critical); font-size:15px; font-weight:800; }
+    .dw-summary-bar__count.warning  { color:var(--c-warning); font-size:15px; font-weight:800; }
+    .dw-summary-bar__sep { color:var(--c-border-strong); }
+
+    /* ================================================================
+       SCAN HISTORY CARDS
+       ================================================================ */
+    .scan-card { background:var(--c-bg-card); border:1.5px solid var(--c-border); border-radius:var(--r-card); padding:18px 22px; margin-bottom:12px; display:flex; gap:24px; align-items:flex-start; box-shadow:var(--shadow-card); }
+    .scan-card__left { flex:1; min-width:0; }
+    .scan-card__toprow { display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+    .scan-card__num { font-size:12px; font-weight:700; color:var(--c-brand); background:var(--c-brand-tint); border-radius:4px; padding:2px 8px; letter-spacing:.03em; }
+    .scan-card__num:hover { text-decoration:underline; }
+    .scan-card__date { font-size:14px; font-weight:700; color:var(--c-text-primary); }
+    .scan-card__meta { display:flex; gap:24px; flex-wrap:wrap; }
+    .scan-card__field label { font-size:10px; text-transform:uppercase; letter-spacing:.06em; color:var(--c-text-weak); font-weight:700; display:block; margin-bottom:3px; }
+    .scan-card__field .val { font-size:14px; color:var(--c-text-primary); font-weight:600; }
+    .scan-card__field .val.critical { color:var(--c-critical); font-size:22px; font-weight:800; letter-spacing:-.02em; }
+    .scan-card__field .val.warning  { color:var(--c-warning); font-size:22px; font-weight:800; letter-spacing:-.02em; }
+    .scan-card__field .val.zero     { color:var(--c-text-weakest); font-size:22px; font-weight:800; }
+    .scan-card__right { display:flex; flex-direction:column; align-items:flex-end; gap:10px; flex-shrink:0; }
+
+    /* Dashboard mini scan table */
+    .mini-scan { display:grid; grid-template-columns:auto 1fr auto 72px 72px 110px; align-items:center; gap:14px; padding:11px 0; border-bottom:1px solid var(--c-border); }
+    .mini-scan:last-child { border-bottom:none; }
+    .mini-scan__num { font-size:11px; font-weight:700; color:var(--c-brand); background:var(--c-brand-tint); border-radius:4px; padding:1px 6px; white-space:nowrap; }
+    .mini-scan__num:hover { text-decoration:underline; }
+    .mini-scan__date { font-size:13px; color:var(--c-text-primary); font-weight:600; }
+    .mini-scan__val { font-size:13px; font-weight:700; text-align:center; }
+    .mini-scan__val.crit { color:var(--c-critical); }
+    .mini-scan__val.warn { color:var(--c-warning); }
+    .mini-scan__val.ok   { color:var(--c-text-weakest); }
+
+    /* ================================================================
+       RULE MANAGER — Cosmos framework headers
+       ================================================================ */
+    .fw-section { margin-bottom:24px; }
+    /* Each framework gets a distinct accent color */
+    .fw-section[data-fw="Internal"]  { --fw-color: #0176d3; --fw-bg: #e8f4fd; }
+    .fw-section[data-fw="SOC2"]      { --fw-color: #7526e3; --fw-bg: #f3ecff; }
+    .fw-section[data-fw="CIS"]       { --fw-color: #dd7a01; --fw-bg: #fff4e5; }
+    .fw-section[data-fw="NIST"]      { --fw-color: #2e844a; --fw-bg: #eaf5ea; }
+    .fw-section[data-fw="ISO27001"]  { --fw-color: #ba0517; --fw-bg: #fdecea; }
+    /* Fallback */
+    .fw-section { --fw-color: #5e6b7a; --fw-bg: #f0f2f5; }
+    .fw-header {
+      display:flex; align-items:center; justify-content:space-between;
+      border-left:4px solid var(--fw-color);
+      padding:6px 0 6px 14px; margin-bottom:12px;
+    }
+    .fw-header__left  { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+    .fw-header__dot   { display:none; }
+    .fw-header__name  { font-size:14px; font-weight:700; color:var(--c-text-primary); }
+    .fw-header__desc  { font-size:12px; color:var(--c-text-weak); }
+    .fw-header__badge {
+      font-size:11px; font-weight:600; color:var(--c-text-weak);
+      background:none; padding:0;
+    }
+    .rules-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:12px; }
+    .rule-card {
+      background:var(--c-bg-card); border:1.5px solid var(--c-border);
+      border-radius:var(--r-card); padding:18px 18px 16px;
+      box-shadow:var(--shadow-card);
+      transition:box-shadow .2s;
+    }
+    .rule-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.1); }
+    .rule-card__top { display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; }
+    .rule-card__name { font-size:14px; font-weight:700; color:var(--c-brand); cursor:pointer; line-height:1.3; margin-bottom:3px; }
+    .rule-card__name:hover { text-decoration:underline; }
+    .rule-card__code { font-size:11px; color:var(--c-text-weak); margin-bottom:8px; font-family:monospace; }
+    .rule-card__desc { font-size:12px; color:var(--c-text-secondary); line-height:1.5; margin-bottom:10px; }
+    .rule-card__perm { font-size:11px; color:var(--c-brand); font-family:monospace; background:var(--c-brand-tint); border-radius:5px; padding:4px 9px; display:inline-block; }
+
+    /* ================================================================
+       PERMISSION EXPLORER
+       ================================================================ */
+    .perm-tabs { display:flex; gap:0; border-bottom:1.5px solid var(--c-border); overflow-x:auto; padding:0 4px; }
+    .perm-tab { padding:10px 18px; font-size:12px; font-weight:600; color:var(--c-text-weak); cursor:pointer; border:none; background:none; border-bottom:3px solid transparent; white-space:nowrap; transition:color .15s, border-color .15s; margin-bottom:-1.5px; }
+    .perm-tab:hover { color:var(--c-brand); }
+    .perm-tab.active { color:var(--c-brand); border-bottom-color:var(--c-brand); }
+    .perm-tab__count { background:var(--c-brand-tint); color:var(--c-brand); border-radius:10px; padding:1px 7px; font-size:10px; font-weight:700; margin-left:5px; }
+    .perm-tab.active .perm-tab__count { background:var(--c-brand); color:#fff; }
+    .perm-table { width:100%; border-collapse:collapse; font-size:12px; }
+    .perm-table th { text-align:left; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.07em; color:var(--c-text-weak); padding:9px 14px; border-bottom:2px solid var(--c-border); background:#f8fafc; }
+    .perm-table td { padding:11px 14px; border-bottom:1px solid var(--c-border); color:var(--c-text-secondary); vertical-align:top; line-height:1.4; }
+    .perm-table tr:hover td { background:var(--c-bg-hover); }
+    .perm-table__num { width:36px; color:var(--c-text-weakest); font-size:11px; }
+    .perm-table__perm { font-weight:700; color:var(--c-text-primary); }
+    .perm-table__val { font-family:monospace; font-size:11px; color:var(--c-brand); background:var(--c-brand-tint); border-radius:5px; padding:3px 8px; cursor:pointer; white-space:nowrap; display:inline-block; }
+    .perm-table__val:hover { background:var(--c-brand); color:#fff; }
+    .perm-table__notes { color:var(--c-text-secondary); font-size:11px; max-width:380px; }
+
+    /* ================================================================
+       ADMIN
+       ================================================================ */
+    .admin-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
+    .admin-section { background:var(--c-bg-card); border:1.5px solid var(--c-border); border-radius:var(--r-card); overflow:hidden; box-shadow:var(--shadow-card); }
+    .admin-section__header { display:flex; align-items:center; gap:12px; padding:16px 22px; border-bottom:1px solid var(--c-border); }
+    .admin-section__icon { width:34px; height:34px; background:#f0f2f5; border-radius:var(--r-icon); display:flex; align-items:center; justify-content:center; }
+    .admin-section__title { font-size:15px; font-weight:700; color:var(--c-text-primary); }
+    .admin-section__body { padding:22px; }
+    .admin-form-row { margin-bottom:18px; }
+    .admin-form-row label { font-size:12px; font-weight:600; color:var(--c-text-secondary); display:block; margin-bottom:6px; }
+    .admin-form-row input[type=text], .admin-form-row input[type=number], .admin-form-row textarea {
+      width:100%; border:1.5px solid var(--c-border-strong); border-radius:var(--r-input);
+      font-size:13px; color:var(--c-text-primary); padding:8px 12px;
+      box-sizing:border-box; font-family:inherit; resize:vertical; background:#fff;
+    }
+    .admin-form-row input:focus, .admin-form-row textarea:focus { outline:none; border-color:var(--c-brand); box-shadow:var(--shadow-focus); }
+    .admin-checkbox { display:flex; align-items:flex-start; gap:9px; }
+    .admin-checkbox input { margin-top:3px; width:15px; height:15px; accent-color:var(--c-brand); }
+    .admin-checkbox span { font-size:13px; color:var(--c-text-secondary); }
+    .admin-hint { font-size:11px; color:var(--c-text-weak); margin-top:5px; line-height:1.5; }
+    .admin-schedule-status { background:#f8fafc; border:1.5px solid var(--c-border); border-radius:var(--r-input); padding:12px 16px; margin-bottom:16px; display:flex; align-items:center; gap:12px; }
+    .admin-divider { border:none; border-top:1px solid var(--c-border); margin:18px 0; }
+    .dw-row-2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+    /* ================================================================
+       HELP BANNER
+       ================================================================ */
+    .help-banner { background:#f0f7ff; border:1.5px solid #b3d9f7; border-radius:var(--r-card); padding:16px 20px; margin-bottom:18px; font-size:12px; color:#032d60; line-height:1.6; }
+    .help-banner h4 { margin:0 0 8px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--c-brand); }
+
+    /* ================================================================
+       MODAL
+       ================================================================ */
+    .dw-modal-overlay { position:fixed; inset:0; background:rgba(3,45,96,.45); z-index:9000; display:flex; align-items:center; justify-content:center; }
+    .dw-modal { background:#fff; border-radius:14px; width:520px; box-shadow:var(--shadow-modal); overflow:hidden; }
+    .dw-modal__header { display:flex; align-items:center; justify-content:space-between; padding:18px 24px; border-bottom:1px solid var(--c-border); }
+    .dw-modal__title { font-size:17px; font-weight:700; color:var(--c-text-primary); }
+    .dw-modal__body { padding:22px 24px; font-size:13px; color:var(--c-text-secondary); line-height:1.65; }
+    .dw-modal__footer { display:flex; justify-content:flex-end; gap:10px; padding:16px 24px; border-top:1px solid var(--c-border); background:#f8fafc; }
+    .dw-modal__notes { width:100%; border:1.5px solid var(--c-border-strong); border-radius:var(--r-input); font-size:13px; padding:10px 12px; box-sizing:border-box; font-family:inherit; min-height:86px; resize:vertical; margin-top:12px; }
+    .dw-modal__notes:focus { outline:none; border-color:var(--c-brand); box-shadow:var(--shadow-focus); }
+
+    /* ================================================================
+       TOAST
+       ================================================================ */
+    .dw-toast { position:fixed; bottom:28px; left:50%; transform:translateX(-50%); background:var(--c-success); color:#fff; border-radius:24px; padding:12px 22px; font-size:13px; font-weight:600; box-shadow:0 4px 16px rgba(0,0,0,.2); z-index:9999; display:flex; align-items:center; gap:8px; animation:toastIn .2s ease; }
+    @keyframes toastIn { from{opacity:0;transform:translateX(-50%) translateY(10px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+
+    /* ================================================================
+       MISC
+       ================================================================ */
+    .empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:48px; text-align:center; color:var(--c-text-weak); gap:12px; }
+    .empty-state p { font-size:14px; margin:0; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+/* ================================================================
+   MOCK DATA
+   ================================================================ */
+const VIOLATIONS = [
+  { id:'VIO-0001', severity:'Critical', ruleName:'Modify All Data on System Profile', summary:'ModifyAllData enabled at org/system level via System Administrator profile', userCount:14, users:['jane.cooper@company.com','robert.fox@company.com','emily.davis@company.com','tom.nguyen@company.com','sara.kim@company.com'], permission:'PermissionsModifyAllData', profiles:['System Administrator'], scope:'PermissionsModifyAllData · Org-wide:system', detected:'Apr 30, 2026, 1:11 PM', framework:'Internal' },
+  { id:'VIO-0002', severity:'Critical', ruleName:'View All Data on IT Support Profile', summary:'ViewAllData permission active on IT Support profile with 8 active assignees', userCount:8, users:['alex.chen@company.com','nina.patel@company.com','omar.h@company.com'], permission:'PermissionsViewAllData', profiles:['IT Support','IT Support - Extended'], scope:'PermissionsViewAllData · Org-wide:system', detected:'Apr 30, 2026, 1:11 PM', framework:'SOC2' },
+  { id:'VIO-0003', severity:'Warning', ruleName:'View All Data on Sales Manager', summary:'ViewAllData permission active on Sales Manager profile', userCount:6, users:['chris.martin@company.com','linda.park@company.com','raj.kumar@company.com','priya.s@company.com'], permission:'PermissionsViewAllData', profiles:['Sales Manager'], scope:'PermissionsViewAllData · Org-wide:system', detected:'Apr 30, 2026, 12:16 PM', framework:'CIS' },
+];
+const SCANS = [
+  { id:'s1', scanNum:'SCAN-0005', date:'Apr 30, 2026, 1:11 PM', trigger:'Manual', rules:1, critical:2, warning:1, status:'Completed' },
+  { id:'s2', scanNum:'SCAN-0004', date:'Apr 30, 2026, 12:16 PM', trigger:'Manual', rules:1, critical:1, warning:1, status:'Completed' },
+  { id:'s3', scanNum:'SCAN-0003', date:'Apr 30, 2026, 12:15 PM', trigger:'Manual', rules:0, critical:0, warning:0, status:'Completed' },
+  { id:'s4', scanNum:'SCAN-0002', date:'Apr 29, 2026, 2:00 PM', trigger:'Scheduled', rules:3, critical:0, warning:2, status:'Completed' },
+  { id:'s5', scanNum:'SCAN-0001', date:'Apr 28, 2026, 2:00 PM', trigger:'Scheduled', rules:3, critical:1, warning:2, status:'Failed' },
+];
+const RULES_BY_FW = [
+  { framework:'Internal', desc:'Internal governance rules', rules:[
+    { id:'r1', code:'INT-001', name:'No ModifyAllData on System Admin', desc:'Ensures the System Administrator profile does not carry org-wide ModifyAllData.', severity:'Critical', perm:'PermissionsModifyAllData' },
+    { id:'r2', code:'INT-002', name:'No ViewAllData on IT Support', desc:'IT Support should not have org-wide read access; use object-level grants instead.', severity:'Critical', perm:'PermissionsViewAllData' },
+  ]},
+  { framework:'SOC2', desc:'SOC 2 Type II compliance controls', rules:[
+    { id:'r3', code:'SOC-001', name:'No ViewAllData on Sales Manager', desc:'SOC 2 CC6.3 — scope of access should be limited to required objects only.', severity:'Warning', perm:'PermissionsViewAllData' },
+    { id:'r4', code:'SOC-002', name:'Threshold: max 10 custom permission sets', desc:'Users should not accumulate more than 10 custom permission sets.', severity:'Warning', perm:'MAX_PERMISSION_SETS:10' },
+  ]},
+  { framework:'CIS', desc:'CIS Controls v8 framework', rules:[
+    { id:'r5', code:'CIS-001', name:'No ManageUsers on non-admin profiles', desc:'CIS Control 6 — only designated admin accounts should manage users.', severity:'Critical', perm:'PermissionsManageUsers' },
+  ]},
+];
+const PERM_TABS = [
+  { value:'global', label:'Global Data Access', count:8, help:"Org-wide visibility beyond a single object (e.g. View All Data, Modify All Data). Use these when the risk is breadth of access, not one object's CRUD.", rows:[
+    { perm:'Modify All Data', cat:'System permission', val:'PermissionsModifyAllData', notes:'Leave Object API Name and Field API Name empty. Org-wide privilege; broader than View All Records / Modify All Records configured on one object.' },
+    { perm:'View All Data', cat:'System permission', val:'PermissionsViewAllData', notes:'Leave Object API Name and Field API Name empty. Org-wide privilege; broader than View All Records / Modify All Records configured on one object.' },
+    { perm:'Modify Data Classification', cat:'System permission', val:'PermissionsModifyDataClassification', notes:'Leave Object API Name and Field API Name empty. Evaluated on PermissionSet.' },
+    { perm:'Allow user to access privacy data', cat:'System permission', val:'PermissionsPrivacyDataAccess', notes:'Leave Object API Name and Field API Name empty. Evaluated on PermissionSet.' },
+    { perm:'Query All Files', cat:'System permission', val:'PermissionsQueryAllFiles', notes:'Broad data/files visibility at the organization level.' },
+    { perm:'View All Custom Settings', cat:'System permission', val:'PermissionsViewAllCustomSettings', notes:'Evaluated on PermissionSet.' },
+    { perm:'View All Lookup Record Names', cat:'System permission', val:'PermissionsViewAllForeignKeyNames', notes:'Evaluated on PermissionSet.' },
+    { perm:'View Encrypted Data', cat:'System permission', val:'PermissionsViewEncryptedData', notes:'Broad data/files visibility at the organization level.' },
+  ]},
+  { value:'users', label:'Users, Roles & Access', count:33, help:'User administration, delegation, and role management permissions.', rows:[
+    { perm:'Manage Users', cat:'System permission', val:'PermissionsManageUsers', notes:'Full user administration.' },
+    { perm:'Assign Permission Sets', cat:'System permission', val:'PermissionsAssignPermissionSets', notes:'Can assign any permission set to any user.' },
+    { perm:'Manage Profiles and Permission Sets', cat:'System permission', val:'PermissionsManageProfilesPermSets', notes:'Create and edit profiles and permission sets.' },
+    { perm:'Manage Roles', cat:'System permission', val:'PermissionsManageRoles', notes:'Create and edit roles in the role hierarchy.' },
+  ]},
+  { value:'setup', label:'Setup & Platform', count:43, help:'System configuration, Apex execution, and developer tools.', rows:[
+    { perm:'Author Apex', cat:'System permission', val:'PermissionsAuthorApex', notes:'Execute Apex code on the server side.' },
+    { perm:'Customize Application', cat:'System permission', val:'PermissionsCustomizeApplication', notes:'Make metadata changes to the org.' },
+    { perm:'Manage Custom Permissions', cat:'System permission', val:'PermissionsManageCustomPermissions', notes:'Create and edit custom permissions.' },
+  ]},
+  { value:'object', label:'Object & Field (CRUD/FLS)', count:7, help:'Per-object CRUD and field-level security. Requires Object API Name and optionally Field API Name.', rows:[
+    { perm:'Account: Read', cat:'Object permission', val:'PermissionsRead (Account)', notes:'Object API Name: Account. Field API Name: blank for object-level.' },
+    { perm:'Account: Modify All', cat:'Object permission', val:'PermissionsModifyAllRecords (Account)', notes:'Object API Name: Account.' },
+  ]},
+  { value:'threshold', label:'Threshold', count:1, help:'Custom permission set count threshold rules. Use MAX_PERMISSION_SETS:N syntax.', rows:[
+    { perm:'Custom Permission Set Count', cat:'Threshold', val:'MAX_PERMISSION_SETS:N', notes:'N must be numeric. Counts custom (non profile-owned) permission set assignments per active user.' },
+  ]},
+];
+
+/* ================================================================
+   ICONS
+   ================================================================ */
+function Icon({ name, size=18, color='currentColor' }) {
+  const s = { width:size, height:size, fill:color, display:'block', flexShrink:0 };
+  const icons = {
+    shield:  <svg viewBox="0 0 24 24" style={s}><path d="M12 2L4 6v6c0 5 3.5 9.7 8 11 4.5-1.3 8-6 8-11V6z"/></svg>,
+    error:   <svg viewBox="0 0 24 24" style={s}><circle cx="12" cy="12" r="10"/><path fill="white" d="M11 7h2v6h-2zm0 8h2v2h-2z"/></svg>,
+    warning: <svg viewBox="0 0 24 24" style={s}><path d="M1 21L12 2l11 19H1zm11-3h2v2h-2zm0-8h2v6h-2z"/></svg>,
+    check:   <svg viewBox="0 0 24 24" style={s}><path d="M9 16.17L4.83 12l-1.41 1.41L9 19 21 7l-1.41-1.41z"/></svg>,
+    close:   <svg viewBox="0 0 24 24" style={s}><path d="M18.3 5.71a1 1 0 0 0-1.41 0L12 10.59 7.11 5.7A1 1 0 0 0 5.7 7.11L10.59 12 5.7 16.89a1 1 0 1 0 1.41 1.41L12 13.41l4.89 4.89a1 1 0 0 0 1.41-1.41L13.41 12l4.89-4.89a1 1 0 0 0 0-1.4z"/></svg>,
+    refresh: <svg viewBox="0 0 24 24" style={s}><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.74 6h-2.08A5.99 5.99 0 0 1 12 18a6 6 0 0 1-6-6 6 6 0 0 1 6-6 5.99 5.99 0 0 1 4.24 1.76L13 11h7V4l-2.35 2.35z"/></svg>,
+    event:   <svg viewBox="0 0 24 24" style={s}><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-2 .9-2 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>,
+    rules:   <svg viewBox="0 0 24 24" style={s}><path d="M3 5h18v2H3zm0 6h18v2H3zm0 6h12v2H3z"/></svg>,
+    explorer:<svg viewBox="0 0 24 24" style={s}><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/></svg>,
+    email:   <svg viewBox="0 0 24 24" style={s}><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>,
+    clock:   <svg viewBox="0 0 24 24" style={s}><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>,
+    add:     <svg viewBox="0 0 24 24" style={s}><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>,
+    copy:    <svg viewBox="0 0 24 24" style={s}><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>,
+    search:  <svg viewBox="0 0 24 24" style={s}><path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>,
+    help:    <svg viewBox="0 0 24 24" style={s}><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H8c0-2.21 1.79-4 4-4s4 1.79 4 4c0 .88-.36 1.68-.93 2.25z"/></svg>,
+    setup:   <svg viewBox="0 0 24 24" style={s}><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>,
+    clock2:  <svg viewBox="0 0 24 24" style={s}><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg>,
+  };
+  return icons[name] || <svg viewBox="0 0 24 24" style={s}><circle cx="12" cy="12" r="10"/></svg>;
+}
+
+/* ================================================================
+   SHARED COMPONENTS
+   ================================================================ */
+function StatusBadge({ status }) {
+  const cls = status === 'Completed' ? 'completed' : status === 'Failed' ? 'failed' : 'running';
+  return <span className={`status-badge ${cls}`}>{status === 'Completed' && <Icon name="check" size={10} color="currentColor"/>}{status}</span>;
+}
+function SevBadge({ sev }) {
+  return <span className={`sev-badge ${sev.toLowerCase()}`}>{sev}</span>;
+}
+function TriggerChip({ trigger }) {
+  const cls = trigger === 'Scheduled' ? 'scheduled' : trigger === 'API' ? 'api' : '';
+  return <span className={`trigger-chip ${cls}`}>{trigger}</span>;
+}
+function Toast({ message, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 3000); return () => clearTimeout(t); }, []);
+  return <div className="dw-toast"><Icon name="check" size={16} color="#fff"/>{message}</div>;
+}
+function AckModal({ violation, onConfirm, onClose }) {
+  const [notes, setNotes] = useState('');
+  return (
+    <div className="dw-modal-overlay" onClick={onClose}>
+      <div className="dw-modal" onClick={e => e.stopPropagation()}>
+        <div className="dw-modal__header">
+          <span className="dw-modal__title">Acknowledge Violation</span>
+          <button style={{background:'none',border:'none',cursor:'pointer',color:'#5e6b7a',padding:'4px',display:'flex'}} onClick={onClose}><Icon name="close" size={18}/></button>
+        </div>
+        <div className="dw-modal__body">
+          <p style={{margin:'0 0 4px'}}><span style={{color:'#5e6b7a'}}>Violation</span> <strong>{violation.id}</strong> &nbsp;·&nbsp; <span style={{color:'#5e6b7a'}}>Rule</span> {violation.ruleName}</p>
+          <p style={{marginTop:8,color:'#444',fontSize:13}}>{violation.summary}</p>
+          <label style={{display:'block',marginTop:14,fontSize:12,fontWeight:700,color:'#5e6b7a',textTransform:'uppercase',letterSpacing:'.05em'}}>Resolution Notes</label>
+          <textarea className="dw-modal__notes" placeholder="Describe why this violation is accepted or how it will be remediated..." value={notes} onChange={e => setNotes(e.target.value)}/>
+        </div>
+        <div className="dw-modal__footer">
+          <button className="dw-btn" onClick={onClose}>Cancel</button>
+          <button className="dw-btn brand" onClick={() => onConfirm(notes)}>Confirm Acknowledge</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   VIOLATION CARD — Detected top-right, chips as links
+   ================================================================ */
+function VioCard({ v, onAck, acked }) {
+  const isCrit = v.severity === 'Critical';
+  const shown = v.users.slice(0, 4);
+  const extra = v.users.length - shown.length;
+  return (
+    <div className="vio-card" style={{opacity: acked ? .6 : 1}}>
+      <div className="vio-card__top">
+        <div className={`vio-card__bar ${isCrit ? 'critical' : 'warning'}`}></div>
+        <div className="vio-card__icon-col">
+          <Icon name={isCrit ? 'error' : 'warning'} size={30} color={isCrit ? '#ba0517' : '#dd7a01'}/>
+          <span className={`vio-card__sev-label ${isCrit ? 'critical' : 'warning'}`}>{v.severity}</span>
+        </div>
+        <div className="vio-card__main">
+          {/* Header row: title left, detected top-right */}
+          <div className="vio-card__header-row">
+            <div className="vio-card__title-group">
+              <a href="#" className="vio-card__id" onClick={e=>e.preventDefault()}>{v.id}</a>
+              <span className="vio-card__rule">{v.ruleName}</span>
+            </div>
+            <div className="vio-card__detected">
+              <span className="vio-card__detected-lbl">Detected</span>
+              {v.detected}
+            </div>
+          </div>
+
+          <p className="vio-card__summary">{v.summary}</p>
+
+          <div className="vio-card__stats">
+            <div style={{display:'flex',alignItems:'baseline',gap:5}}>
+              <span className="vio-card__stat-num">{v.userCount}</span>
+              <span className="vio-card__stat-lbl">Users Impacted</span>
+            </div>
+            <div className="vio-card__chips">
+              {shown.map(u => (
+                <a key={u} href="#" className="vio-card__chip" onClick={e=>e.preventDefault()} title={u}>{u}</a>
+              ))}
+              {extra > 0 && <span className="vio-card__chip more">+{extra} more</span>}
+            </div>
+          </div>
+
+          {/* Offending Permission / Profile — same visual rhythm as users impacted */}
+          <div className="vio-card__stats" style={{marginTop:8}}>
+            <div style={{display:'flex',alignItems:'baseline',gap:5,flexShrink:0}}>
+              <span className="vio-card__stat-num" style={{fontSize:14}}>{v.profiles.length}</span>
+              <span className="vio-card__stat-lbl">Offending Profile{v.profiles.length!==1?'s':''}</span>
+            </div>
+            <div className="vio-card__chips">
+              {v.profiles.map(p => (
+                <a key={p} href="#" className="vio-card__chip vio-card__chip--profile" onClick={e=>e.preventDefault()} title={p}>{p}</a>
+              ))}
+              <span className="vio-card__chip vio-card__chip--perm" title={v.permission}>{v.permission}</span>
+            </div>
+          </div>
+
+          <div className="vio-card__scope-row">
+            <span className="vio-card__scope-lbl">Permission Scope</span>{v.scope}
+          </div>
+        </div>
+      </div>
+      <div className="vio-card__actions-row">
+        {acked
+          ? <span className="ack-done-inline"><Icon name="check" size={13} color="#2e844a"/>Acknowledged</span>
+          : <button className="dw-btn sm" onClick={e => e.preventDefault()}>View Details</button>}
+        {!acked && <button className="dw-btn brand sm" onClick={() => onAck(v)}>Acknowledge</button>}
+      </div>
+    </div>
+  );
+}
+
+/* ================================================================
+   TAB: DASHBOARD
+   ================================================================ */
+function TabDashboard({ violations, scans, onNavigate }) {
+  const crit = violations.filter(v => v.severity === 'Critical').length;
+  const warn = violations.filter(v => v.severity === 'Warning').length;
+  const latest = scans[0];
+  const [scanning, setScanning] = useState(false);
+  const [toast, setToast] = useState(null);
+  function runScan() {
+    setScanning(true);
+    setTimeout(() => { setScanning(false); setToast('Scan completed — 2 Critical, 1 Warning'); }, 2200);
+  }
+  return (
+    <div className="dw-page">
+      <div className="dw-page-header">
+        <div className="dw-page-header__left">
+          <div className="dw-ph-icon blue"><Icon name="shield" size={22} color="#fff"/></div>
+          <div>
+            <h1 className="dw-page-header__title">Driftwatch</h1>
+            <p className="dw-page-header__meta">
+              Permission Compliance Monitor
+              {latest && <>&nbsp;·&nbsp;Last Scan: {latest.date}&nbsp;·&nbsp;Triggered By: {latest.trigger}</>}
+            </p>
+          </div>
+        </div>
+        <button className="dw-btn brand" onClick={runScan} disabled={scanning}>
+          <Icon name="refresh" size={15} color="#fff"/>
+          {scanning ? 'Scanning…' : 'Run Scan Now'}
+        </button>
+      </div>
+
+      {/* Metric tiles — tiles pass severity filter to violations tab */}
+      <div className="dw-tiles">
+        <div className="dw-tile dw-tile--critical clickable" onClick={() => onNavigate('violations', 'Critical')} title="View Critical violations">
+          <div className="dw-tile__top">
+            <span className="dw-tile__label">Critical Violations</span>
+            <div className="dw-tile__icon-bg critical"><Icon name="error" size={18} color="#ba0517"/></div>
+          </div>
+          <div className="dw-tile__num critical">{crit}</div>
+          <div className="dw-tile__desc">Open violations requiring immediate attention</div>
+        </div>
+        <div className="dw-tile dw-tile--warning clickable" onClick={() => onNavigate('violations', 'Warning')} title="View Warning violations">
+          <div className="dw-tile__top">
+            <span className="dw-tile__label">Warning Violations</span>
+            <div className="dw-tile__icon-bg warning"><Icon name="warning" size={18} color="#dd7a01"/></div>
+          </div>
+          <div className="dw-tile__num warning">{warn}</div>
+          <div className="dw-tile__desc">Open violations to review and remediate</div>
+        </div>
+        <div className="dw-tile">
+          <div className="dw-tile__top">
+            <span className="dw-tile__label">Last Scan Status</span>
+            <div className="dw-tile__icon-bg neutral"><Icon name="event" size={18} color="#5e6b7a"/></div>
+          </div>
+          {latest
+            ? <><div style={{marginTop:8}}><StatusBadge status={latest.status}/></div><div className="dw-tile__desc" style={{marginTop:8}}>{latest.rules} Rule{latest.rules!==1?'s':''} Evaluated &nbsp;·&nbsp; {latest.scanNum}</div></>
+            : <div className="dw-tile__num neutral" style={{fontSize:20,marginTop:8}}>No Scans Yet</div>}
+        </div>
+      </div>
+
+      {/* Recent scans with scan number link */}
+      <div className="dw-card">
+        <div className="dw-card__header">
+          <span className="dw-card__title"><Icon name="event" size={16} color="#5e6b7a"/>Recent Scan History</span>
+          <button className="dw-btn sm" onClick={() => onNavigate('history')}>View All</button>
+        </div>
+        <div style={{padding:'6px 22px 14px'}}>
+          <div style={{display:'grid',gridTemplateColumns:'auto 1fr auto 72px 72px 120px',gap:14,padding:'8px 0 10px',borderBottom:'1.5px solid #e1e4e8'}}>
+            {['Scan #','Run Date','Trigger','Critical','Warning','Status'].map(h=>(
+              <span key={h} style={{fontSize:10,fontWeight:700,textTransform:'uppercase',letterSpacing:'.07em',color:'#5e6b7a'}}>{h}</span>
+            ))}
+          </div>
+          {scans.slice(0, 4).map(s => (
+            <div key={s.id} className="mini-scan">
+              <a href="#" className="mini-scan__num" onClick={e=>e.preventDefault()}>{s.scanNum}</a>
+              <span className="mini-scan__date">{s.date}</span>
+              <TriggerChip trigger={s.trigger}/>
+              <span className={`mini-scan__val ${s.critical>0?'crit':'ok'}`}>{s.critical}</span>
+              <span className={`mini-scan__val ${s.warning>0?'warn':'ok'}`}>{s.warning}</span>
+              <StatusBadge status={s.status}/>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {toast && <Toast message={toast} onDone={() => setToast(null)}/>}
+    </div>
+  );
+}
+
+/* ================================================================
+   TAB: VIOLATIONS — with initialSevFilter prop
+   ================================================================ */
+function TabViolations({ violations, initialSevFilter }) {
+  const [acked, setAcked] = useState({});
+  const [modal, setModal] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [sevFilter, setSevFilter] = useState(initialSevFilter || '');
+  const [sortBy, setSortBy] = useState('detected');
+  const [order, setOrder] = useState('desc');
+
+  // Sync if parent changes the filter
+  useEffect(() => { setSevFilter(initialSevFilter || ''); }, [initialSevFilter]);
+
+  const active = violations.filter(v => !acked[v.id] && (!sevFilter || v.severity === sevFilter));
+  const crit = active.filter(v => v.severity === 'Critical').length;
+  const warn = active.filter(v => v.severity === 'Warning').length;
+
+  function confirm() {
+    setAcked(p => ({...p, [modal.id]: true}));
+    setToast(`${modal.id} acknowledged`);
+    setModal(null);
+  }
+  return (
+    <div className="dw-page">
+      <div className="dw-page-header">
+        <div className="dw-page-header__left">
+          <div className="dw-ph-icon red"><Icon name="error" size={22} color="#fff"/></div>
+          <div><h1 className="dw-page-header__title">Compliance Violations</h1></div>
+        </div>
+      </div>
+
+      <div className="dw-card" style={{marginBottom:14}}>
+        <div className="dw-card__body" style={{padding:'16px 22px'}}>
+          <div className="dw-toolbar">
+            <div className="dw-toolbar__group">
+              <div>
+                <div className="dw-form-label">Sort By</div>
+                <select className="dw-select" value={sortBy} onChange={e=>setSortBy(e.target.value)}>
+                  <option value="detected">Detected At</option>
+                  <option value="severity">Severity</option>
+                  <option value="id">Violation ID</option>
+                </select>
+              </div>
+              <div>
+                <div className="dw-form-label">Order</div>
+                <select className="dw-select" value={order} onChange={e=>setOrder(e.target.value)}>
+                  <option value="desc">Descending</option>
+                  <option value="asc">Ascending</option>
+                </select>
+              </div>
+            </div>
+            <div className="dw-toolbar__filters">
+              <div>
+                <div className="dw-form-label">Severity</div>
+                <select className="dw-select" value={sevFilter} onChange={e=>setSevFilter(e.target.value)}>
+                  <option value="">All Severities</option>
+                  <option value="Critical">Critical</option>
+                  <option value="Warning">Warning</option>
+                </select>
+              </div>
+              {sevFilter && (
+                <button className="dw-btn sm" style={{marginBottom:1}} onClick={() => setSevFilter('')}>
+                  <Icon name="close" size={12}/>Clear Filter
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="dw-summary-bar">
+        <div className="dw-summary-bar__item">
+          <div className="dw-summary-bar__dot critical"></div>
+          <span className="dw-summary-bar__count critical">{crit}</span>
+          <span style={{color:'#5e6b7a',fontWeight:400}}>Critical</span>
+        </div>
+        <span className="dw-summary-bar__sep">·</span>
+        <div className="dw-summary-bar__item">
+          <div className="dw-summary-bar__dot warning"></div>
+          <span className="dw-summary-bar__count warning">{warn}</span>
+          <span style={{color:'#5e6b7a',fontWeight:400}}>Warning</span>
+        </div>
+        <span className="dw-summary-bar__sep">·</span>
+        <span style={{color:'#5e6b7a'}}>{active.length} total open</span>
+        {sevFilter && <span style={{marginLeft:'auto',fontSize:11,color:'#5e6b7a'}}>Filtered by: <strong>{sevFilter}</strong></span>}
+      </div>
+
+      <ul className="vio-list">
+        {active.map(v => (
+          <li key={v.id}>
+            <VioCard v={v} onAck={setModal} acked={!!acked[v.id]}/>
+          </li>
+        ))}
+        {active.length === 0 && (
+          <div className="empty-state">
+            <Icon name="check" size={40} color="#2e844a"/>
+            <p>No violations match the current filter</p>
+          </div>
+        )}
+      </ul>
+      <p style={{fontSize:12,color:'#5e6b7a',marginTop:4}}>Showing {active.length} violation(s)</p>
+
+      {modal && <AckModal violation={modal} onConfirm={confirm} onClose={() => setModal(null)}/>}
+      {toast && <Toast message={toast} onDone={() => setToast(null)}/>}
+    </div>
+  );
+}
+
+/* ================================================================
+   TAB: SCAN HISTORY — with scan number links
+   ================================================================ */
+function TabScanHistory({ scans }) {
+  const [toast, setToast] = useState(null);
+  return (
+    <div className="dw-page">
+      <div className="dw-page-header">
+        <div className="dw-page-header__left">
+          <div className="dw-ph-icon green"><Icon name="event" size={22} color="#fff"/></div>
+          <div>
+            <h1 className="dw-page-header__title">Scan History</h1>
+            <p className="dw-page-header__meta">Click View Violations on a run to filter violations to that scan</p>
+          </div>
+        </div>
+      </div>
+      {scans.map(s => (
+        <div key={s.id} className="scan-card">
+          <div className="scan-card__left">
+            <div className="scan-card__toprow">
+              <a href="#" className="scan-card__num" onClick={e=>e.preventDefault()}>{s.scanNum}</a>
+              <span className="scan-card__date">{s.date}</span>
+              <TriggerChip trigger={s.trigger}/>
+              <StatusBadge status={s.status}/>
+            </div>
+            <div className="scan-card__meta">
+              <div className="scan-card__field">
+                <label>Rules Evaluated</label>
+                <span className="val">{s.rules}</span>
+              </div>
+              <div className="scan-card__field">
+                <label>Critical</label>
+                <span className={`val ${s.critical > 0 ? 'critical' : 'zero'}`}>{s.critical}</span>
+              </div>
+              <div className="scan-card__field">
+                <label>Warning</label>
+                <span className={`val ${s.warning > 0 ? 'warning' : 'zero'}`}>{s.warning}</span>
+              </div>
+            </div>
+          </div>
+          <div className="scan-card__right">
+            <button className="dw-btn sm" onClick={() => setToast('Filtering violations to ' + s.scanNum)}>
+              View Violations
+            </button>
+          </div>
+        </div>
+      ))}
+      {toast && <Toast message={toast} onDone={() => setToast(null)}/>}
+    </div>
+  );
+}
+
+/* ================================================================
+   TAB: RULE MANAGER — prominent framework headers
+   ================================================================ */
+const FW_META = {
+  'Internal': { color:'#0176d3', desc:'Internal governance rules' },
+  'SOC2':     { color:'#7526e3', desc:'SOC 2 Type II compliance controls' },
+  'CIS':      { color:'#dd7a01', desc:'CIS Controls v8 framework' },
+  'NIST':     { color:'#2e844a', desc:'NIST Cybersecurity Framework' },
+  'ISO27001': { color:'#ba0517', desc:'ISO/IEC 27001 information security' },
+};
+
+function TabRuleManager({ rulesByFw }) {
+  const [showHelp, setShowHelp] = useState(false);
+  const [toast, setToast] = useState(null);
+  const total = rulesByFw.reduce((s, g) => s + g.rules.length, 0);
+  return (
+    <div className="dw-page">
+      <div className="dw-page-header">
+        <div className="dw-page-header__left">
+          <div className="dw-ph-icon orange"><Icon name="rules" size={22} color="#fff"/></div>
+          <div>
+            <h1 className="dw-page-header__title">Rule Manager</h1>
+            <p className="dw-page-header__meta">{total} active rule{total!==1?'s':''} across {rulesByFw.length} framework{rulesByFw.length!==1?'s':''}</p>
+          </div>
+        </div>
+        <div style={{display:'flex',gap:10}}>
+          <button className="dw-btn" onClick={() => setShowHelp(h => !h)}>
+            <Icon name="help" size={15} color="#0176d3"/>
+            {showHelp ? 'Hide Help' : 'How To Configure'}
+          </button>
+          <button className="dw-btn" onClick={() => setToast('Opening Compliance Rules…')}>Compliance Rules</button>
+          <button className="dw-btn brand" onClick={() => setToast('Opening New Rule form…')}>
+            <Icon name="add" size={15} color="#fff"/>New Rule
+          </button>
+        </div>
+      </div>
+
+      {showHelp && (
+        <div className="help-banner">
+          <h4>How To Configure Compliance Rules</h4>
+          <p>Create and edit rows on <strong>Driftwatch Compliance Rule</strong> (<code>Driftwatch_Compliance_Rule__c</code>). Only records with <strong>Active</strong> checked are scanned. Driftwatch reads live sharing setup at scan time — it never changes org permissions.</p>
+          <p style={{marginTop:8}}>Use <strong>Permission Explorer</strong> to find valid <code>Permissions*</code> strings to paste into Forbidden Permission. Profiles appear as Permission Sets "owned by profile" — use the Profile's friendly name for Allowed/Blocked Profiles.</p>
+        </div>
+      )}
+
+      {rulesByFw.map(group => {
+        const meta = FW_META[group.framework] || { color:'#5e6b7a', desc:'' };
+        return (
+          <div key={group.framework} className="fw-section" data-fw={group.framework}>
+            {/* Prominent framework header */}
+            <div className="fw-header">
+              <div className="fw-header__left">
+                <div className="fw-header__dot"></div>
+                <div>
+                  <div className="fw-header__name">{group.framework}</div>
+                  <div className="fw-header__desc">{group.desc || meta.desc}</div>
+                </div>
+              </div>
+              <span className="fw-header__badge">{group.rules.length} Rule{group.rules.length!==1?'s':''}</span>
+            </div>
+            <div className="rules-grid">
+              {group.rules.map(r => (
+                <div key={r.id} className="rule-card">
+                  <div className="rule-card__top">
+                    <SevBadge sev={r.severity}/>
+                    <button style={{background:'none',border:'none',cursor:'pointer',color:'#5e6b7a',padding:4,display:'flex',borderRadius:6}} title="Copy Rule Code" onClick={() => setToast('Copied: ' + r.code)}>
+                      <Icon name="copy" size={16}/>
+                    </button>
+                  </div>
+                  <div className="rule-card__name">{r.name}</div>
+                  <div className="rule-card__code">{r.code}</div>
+                  <div className="rule-card__desc">{r.desc}</div>
+                  <code className="rule-card__perm">{r.perm}</code>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+
+      {toast && <Toast message={toast} onDone={() => setToast(null)}/>}
+    </div>
+  );
+}
+
+/* ================================================================
+   TAB: PERMISSION EXPLORER
+   ================================================================ */
+function TabPermissionExplorer({ permTabs }) {
+  const [activeTab, setActiveTab] = useState('global');
+  const [search, setSearch] = useState('');
+  const [toast, setToast] = useState(null);
+  const tab = permTabs.find(t => t.value === activeTab);
+  const total = permTabs.reduce((s, t) => s + t.count, 0);
+  const rows = tab.rows.filter(r =>
+    !search ||
+    r.perm.toLowerCase().includes(search.toLowerCase()) ||
+    r.val.toLowerCase().includes(search.toLowerCase()) ||
+    r.notes.toLowerCase().includes(search.toLowerCase())
+  );
+  return (
+    <div className="dw-page">
+      <div className="dw-page-header">
+        <div className="dw-page-header__left">
+          <div className="dw-ph-icon purple"><Icon name="explorer" size={22} color="#fff"/></div>
+          <div>
+            <h1 className="dw-page-header__title">Permission Explorer</h1>
+            <p className="dw-page-header__meta">{rows.length} row{rows.length!==1?'s':''} in tab · {total} total &nbsp;·&nbsp; Full Forbidden Permission values for Driftwatch Compliance Rule records</p>
+          </div>
+        </div>
+      </div>
+      <div className="dw-card">
+        <div style={{padding:'0'}}>
+          <div className="perm-tabs" style={{padding:'0 22px'}}>
+            {permTabs.map(t => (
+              <button key={t.value} className={`perm-tab ${activeTab===t.value?'active':''}`} onClick={() => { setActiveTab(t.value); setSearch(''); }}>
+                {t.label}<span className="perm-tab__count">{t.count}</span>
+              </button>
+            ))}
+          </div>
+          <div style={{padding:'14px 22px 22px'}}>
+            <p style={{fontSize:12,color:'#5e6b7a',marginBottom:14}}>{tab.help}</p>
+            <div style={{display:'flex',alignItems:'center',gap:8,border:'1.5px solid #c9cdd2',borderRadius:8,padding:'0 12px',background:'#fff',marginBottom:16,maxWidth:500}}>
+              <Icon name="search" size={16} color="#5e6b7a"/>
+              <input type="search" style={{border:'none',padding:'9px 0',flex:1,font:'13px inherit',outline:'none',background:'transparent'}} placeholder="Filter this tab — search label, forbidden value, or notes" value={search} onChange={e => setSearch(e.target.value)}/>
+            </div>
+            <div style={{overflowX:'auto'}}>
+              <table className="perm-table">
+                <thead>
+                  <tr>
+                    <th className="perm-table__num">#</th>
+                    <th>Permission (Salesforce)</th>
+                    <th>Category</th>
+                    <th>Forbidden Permission Value</th>
+                    <th>How To Configure</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r, i) => (
+                    <tr key={r.val + i}>
+                      <td className="perm-table__num">{i+1}</td>
+                      <td className="perm-table__perm">{r.perm}</td>
+                      <td className="perm-table__cat">{r.cat}</td>
+                      <td><span className="perm-table__val" title="Click to copy" onClick={() => setToast('Copied: ' + r.val)}>{r.val}</span></td>
+                      <td className="perm-table__notes">{r.notes}</td>
+                    </tr>
+                  ))}
+                  {rows.length === 0 && <tr><td colSpan="5" style={{textAlign:'center',color:'#5e6b7a',padding:28}}>No rows match your filter</td></tr>}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+      {toast && <Toast message={toast} onDone={() => setToast(null)}/>}
+    </div>
+  );
+}
+
+/* ================================================================
+   TAB: ADMIN
+   ================================================================ */
+function TabAdmin() {
+  const [emailEnabled, setEmailEnabled] = useState(false);
+  const [recipients, setRecipients] = useState('');
+  const [hour, setHour] = useState('2');
+  const [minute, setMinute] = useState('0');
+  const [cron, setCron] = useState('0 0 2 * * ?');
+  const [toast, setToast] = useState(null);
+  return (
+    <div className="dw-page">
+      <div className="dw-page-header">
+        <div className="dw-page-header__left">
+          <div className="dw-ph-icon gray"><Icon name="setup" size={22} color="#fff"/></div>
+          <div><h1 className="dw-page-header__title">Admin</h1></div>
+        </div>
+      </div>
+      <div className="admin-grid">
+        <div className="admin-section">
+          <div className="admin-section__header">
+            <div className="admin-section__icon"><Icon name="email" size={18} color="#5e6b7a"/></div>
+            <span className="admin-section__title">Scan Summary Email</span>
+          </div>
+          <div className="admin-section__body">
+            <div className="admin-form-row">
+              <label className="admin-checkbox">
+                <input type="checkbox" checked={emailEnabled} onChange={e=>setEmailEnabled(e.target.checked)}/>
+                <span>Send Email After Every Scan (Manual, Scheduled, And API)</span>
+              </label>
+              <p className="admin-hint">One summary per run. Addresses may be comma, semicolon, or newline-separated (up to 255 characters).</p>
+            </div>
+            <div className="admin-form-row">
+              <label>Recipients</label>
+              <textarea rows={3} value={recipients} onChange={e=>setRecipients(e.target.value)} placeholder="compliance-team@yourcompany.example; alerts@yourcompany.example"/>
+            </div>
+            <button className="dw-btn brand" onClick={() => setToast('Email settings saved')}>Save Email Settings</button>
+          </div>
+        </div>
+        <div className="admin-section">
+          <div className="admin-section__header">
+            <div className="admin-section__icon"><Icon name="clock" size={18} color="#5e6b7a"/></div>
+            <span className="admin-section__title">Scheduled Scans</span>
+          </div>
+          <div className="admin-section__body">
+            <div className="admin-schedule-status">
+              <StatusBadge status="Completed"/>
+              <div>
+                <div style={{fontSize:11,color:'#5e6b7a'}}>Next scheduled run</div>
+                <div style={{fontSize:13,fontWeight:700,fontFamily:'monospace'}}>May 1, 2026 at 2:00 AM</div>
+              </div>
+              <div style={{marginLeft:'auto',fontSize:11,color:'#5e6b7a'}}>GMT-07:00 Pacific</div>
+            </div>
+            <p style={{fontSize:14,fontWeight:700,color:'#181818',marginBottom:10}}>Daily</p>
+            <div className="dw-row-2" style={{maxWidth:210,marginBottom:14}}>
+              <div className="admin-form-row" style={{marginBottom:0}}>
+                <label>Hour</label>
+                <input type="number" min="0" max="23" value={hour} onChange={e=>setHour(e.target.value)}/>
+              </div>
+              <div className="admin-form-row" style={{marginBottom:0}}>
+                <label>Minute</label>
+                <input type="number" min="0" max="59" value={minute} onChange={e=>setMinute(e.target.value)}/>
+              </div>
+            </div>
+            <button className="dw-btn brand" style={{marginBottom:18}} onClick={() => setToast('Daily schedule applied')}>Apply Daily Schedule</button>
+            <hr className="admin-divider"/>
+            <p style={{fontSize:14,fontWeight:700,color:'#181818',marginBottom:4}}>Custom Cron</p>
+            <p className="admin-hint" style={{marginBottom:12}}>Advanced: Salesforce Apex schedulable format (six fields including seconds). Applying custom cron replaces the current schedule.</p>
+            <div className="admin-form-row">
+              <label>Cron Expression</label>
+              <input type="text" value={cron} onChange={e=>setCron(e.target.value)} placeholder="0 0 2 * * ?"/>
+            </div>
+            <div style={{display:'flex',gap:10}}>
+              <button className="dw-btn" onClick={() => setToast('Cron applied: ' + cron)}>Apply Cron</button>
+              <button className="dw-btn destructive" onClick={() => setToast('Schedule cleared')}>Clear Schedule</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      {toast && <Toast message={toast} onDone={() => setToast(null)}/>}
+    </div>
+  );
+}
+
+/* ================================================================
+   APP SHELL
+   ================================================================ */
+const TABS = [
+  { id:'dashboard', label:'Dashboard' },
+  { id:'violations', label:'Violations' },
+  { id:'history', label:'Scan History' },
+  { id:'rules', label:'Rule Manager' },
+  { id:'explorer', label:'Permission Explorer' },
+  { id:'admin', label:'Admin' },
+];
+
+function App() {
+  const [tab, setTab] = useState('dashboard');
+  const [sevFilter, setSevFilter] = useState('');
+
+  function navigate(id, filter) {
+    setSevFilter(filter || '');
+    setTab(id);
+  }
+
+  return (
+    <div style={{minHeight:'100vh',display:'flex',flexDirection:'column'}}>
+      <div className="dw-appbar">
+        <div className="dw-appbar__brand">
+          <svg className="dw-appbar__logo" viewBox="0 0 32 32">
+            <rect width="32" height="32" rx="7" fill="rgba(255,255,255,.15)"/>
+            <path d="M16 5L7 9.5v7c0 5.5 3.86 10.7 9 12 5.14-1.3 9-6.5 9-12v-7L16 5z" fill="#fff" opacity=".95"/>
+          </svg>
+          <span className="dw-appbar__name">Driftwatch</span>
+        </div>
+        <nav className="dw-appbar__tabs">
+          {TABS.map(t => (
+            <button key={t.id} className={`dw-appbar__tab ${tab===t.id?'active':''}`} onClick={() => navigate(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+      </div>
+      <div style={{flex:1}}>
+        {tab==='dashboard'  && <TabDashboard violations={VIOLATIONS} scans={SCANS} onNavigate={navigate}/>}
+        {tab==='violations' && <TabViolations violations={VIOLATIONS} initialSevFilter={sevFilter}/>}
+        {tab==='history'    && <TabScanHistory scans={SCANS}/>}
+        {tab==='rules'      && <TabRuleManager rulesByFw={RULES_BY_FW}/>}
+        {tab==='explorer'   && <TabPermissionExplorer permTabs={PERM_TABS}/>}
+        {tab==='admin'      && <TabAdmin/>}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

@@ -1,102 +1,113 @@
 <template>
-    <div class="driftwatch-dashboard slds-var-p-around_medium">
-        <!-- Header -->
-        <div class="slds-page-header slds-page-header_joined slds-var-m-bottom_medium">
-            <div class="slds-page-header__row">
-                <div class="slds-page-header__col-title">
-                    <div class="slds-media">
-                        <div class="slds-media__figure">
-                            <lightning-icon icon-name="utility:shield" size="large" alternative-text="Driftwatch"></lightning-icon>
-                        </div>
-                        <div class="slds-media__body">
-                            <div class="slds-page-header__name">
-                                <div class="slds-page-header__name-title">
-                                    <h1 class="slds-page-header__title">Driftwatch</h1>
-                                </div>
-                            </div>
-                            <p class="slds-page-header__name-meta">
-                                Permission Compliance Monitor
-                                <template lwc:if={latestScan}>
-                                    &nbsp;&bull;&nbsp;Last Scan: {formattedLastScanTime}
-                                    &nbsp;&bull;&nbsp;Triggered By: {latestScan.Triggered_By__c}
-                                </template>
-                            </p>
-                        </div>
-                    </div>
-                </div>
-                <div class="slds-page-header__col-actions">
-                    <div class="slds-page-header__controls">
-                        <div class="slds-page-header__control">
-                            <lightning-button
-                                variant="brand"
-                                label="Run Scan Now"
-                                icon-name="utility:refresh"
-                                disabled={isScanning}
-                                onclick={handleRunScan}>
-                            </lightning-button>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Spinner overlay -->
+    <div class="dw-page">
         <template lwc:if={isScanning}>
             <lightning-spinner alternative-text="Running Scan..." size="medium"></lightning-spinner>
         </template>
 
-        <!-- Summary tiles -->
-        <div class="slds-grid slds-gutters slds-var-m-bottom_medium">
-            <div class="slds-col slds-size_1-of-3">
-                <div class="slds-box slds-theme_shade tile-critical">
-                    <p class="slds-text-heading_small slds-var-m-bottom_x-small">Critical Violations</p>
-                    <p class="slds-text-heading_large tile-count-critical">{criticalCount}</p>
-                    <p class="slds-text-body_small">Open Violations Requiring Immediate Attention</p>
+        <c-driftwatch-page-header icon-name="utility:shield" label="Dashboard" meta={headerMeta}>
+            <button slot="actions" class="dw-btn dw-btn--brand" aria-label="Run Scan Now" onclick={handleRunScan} disabled={isScanning}>
+                <lightning-icon icon-name="utility:refresh" size="x-small" variant="inverse"></lightning-icon>
+                Run Scan Now
+            </button>
+        </c-driftwatch-page-header>
+
+        <!-- Metric Tiles -->
+        <div class="dw-tiles">
+            <!-- Critical -->
+            <div class="dw-tile dw-tile--critical dw-tile--clickable"
+                 onclick={handleCriticalTileClick}
+                 role="button"
+                 tabindex="0"
+                 title="View Critical Violations">
+                <div class="dw-tile__top">
+                    <span class="dw-tile__label">Critical Violations</span>
+                    <div class="dw-tile__icon-bg dw-tile__icon-bg--critical">
+                        <lightning-icon icon-name="utility:priority" size="small"></lightning-icon>
+                    </div>
                 </div>
+                <p class="dw-tile__num dw-tile__num--critical">{criticalCount}</p>
+                <p class="dw-tile__desc">Open violations requiring immediate attention</p>
             </div>
-            <div class="slds-col slds-size_1-of-3">
-                <div class="slds-box slds-theme_shade tile-warning">
-                    <p class="slds-text-heading_small slds-var-m-bottom_x-small">Warning Violations</p>
-                    <p class="slds-text-heading_large tile-count-warning">{warningCount}</p>
-                    <p class="slds-text-body_small">Open Violations To Review And Remediate</p>
+
+            <!-- Warning -->
+            <div class="dw-tile dw-tile--warning dw-tile--clickable"
+                 onclick={handleWarningTileClick}
+                 role="button"
+                 tabindex="0"
+                 title="View Warning Violations">
+                <div class="dw-tile__top">
+                    <span class="dw-tile__label">Warning Violations</span>
+                    <div class="dw-tile__icon-bg dw-tile__icon-bg--warning">
+                        <lightning-icon icon-name="utility:warning" size="small"></lightning-icon>
+                    </div>
                 </div>
+                <p class="dw-tile__num dw-tile__num--warning">{warningCount}</p>
+                <p class="dw-tile__desc">Open violations to review and remediate</p>
             </div>
-            <div class="slds-col slds-size_1-of-3">
-                <div class="slds-box slds-theme_shade">
-                    <p class="slds-text-heading_small slds-var-m-bottom_x-small">Last Scan Status</p>
-                    <p class="slds-text-heading_large">
-                        <template lwc:if={latestScan}>
-                            <span class={scanStatusClass}>{latestScan.Status__c}</span>
-                        </template>
-                        <template lwc:else>
-                            <span class="slds-text-color_weak">No Scans Yet</span>
-                        </template>
-                    </p>
-                    <p class="slds-text-body_small">
-                        <template lwc:if={latestScan}>
-                            {latestScan.Total_Rules_Evaluated__c} Rules Evaluated
-                        </template>
-                    </p>
+
+            <!-- Last Scan Status -->
+            <div class="dw-tile">
+                <div class="dw-tile__top">
+                    <span class="dw-tile__label">Last Scan Status</span>
+                    <div class="dw-tile__icon-bg dw-tile__icon-bg--neutral">
+                        <lightning-icon icon-name="utility:event" size="small"></lightning-icon>
+                    </div>
                 </div>
+                <template lwc:if={latestScan}>
+                    <div class="dw-tile__status-wrap">
+                        <span class={latestScanStatusBadgeClass}>{latestScan.Status__c}</span>
+                    </div>
+                    <p class="dw-tile__desc">
+                        {latestScan.Total_Rules_Evaluated__c} rules evaluated &bull; {latestScan.Name}
+                    </p>
+                </template>
+                <template lwc:else>
+                    <p class="dw-tile__num-empty">No Scans Yet</p>
+                </template>
             </div>
         </div>
 
-        <!-- Tabbed content -->
-        <lightning-tabset active-tab-value="violations">
-            <lightning-tab label="Violations" value="violations" icon-name="utility:error">
-                <c-driftwatch-violation-list
-                    scan-run-id={selectedScanRunId}
-                    onviolationupdated={handleViolationUpdated}>
-                </c-driftwatch-violation-list>
-            </lightning-tab>
-            <lightning-tab label="Scan History" value="history" icon-name="utility:event">
-                <c-driftwatch-scan-history
-                    onscanselect={handleScanSelect}>
-                </c-driftwatch-scan-history>
-            </lightning-tab>
-            <lightning-tab label="Rule Manager" value="rules" icon-name="utility:rules">
-                <c-driftwatch-rule-manager></c-driftwatch-rule-manager>
-            </lightning-tab>
-        </lightning-tabset>
+        <!-- Recent Scan History Card -->
+        <div class="dw-card">
+            <div class="dw-card__header">
+                <span class="dw-card__title">Recent Scan History</span>
+                <button class="dw-btn dw-btn--sm" aria-label="View all scan history" onclick={handleViewAllScans}>View All</button>
+            </div>
+            <template lwc:if={hasScans}>
+                <div class="mini-scan mini-scan--head">
+                    <span class="mini-scan__cell-c">Scan #</span>
+                    <span class="mini-scan__cell-c">Run Date</span>
+                    <span class="mini-scan__cell-c">Trigger</span>
+                    <span class="mini-scan__ctr">Critical</span>
+                    <span class="mini-scan__ctr">Warning</span>
+                    <span class="mini-scan__cell-c">Status</span>
+                </div>
+                <template for:each={recentScans} for:item="row">
+                    <div key={row.Id} class="mini-scan mini-scan--row"
+                         data-record-id={row.Id}
+                         onclick={handleOpenScanRecord}
+                         role="button"
+                         tabindex="0">
+                        <span class="mini-scan__num mini-scan__cell-c">{row.Name}</span>
+                        <span class="mini-scan__date mini-scan__cell-c">
+                            <template lwc:if={row.Started_At__c}>
+                                <lightning-formatted-date-time
+                                    value={row.Started_At__c}
+                                    year="numeric" month="short" day="2-digit"
+                                    hour="2-digit" minute="2-digit">
+                                </lightning-formatted-date-time>
+                            </template>
+                        </span>
+                        <span class={row.triggerChipClass}>{row.Triggered_By__c}</span>
+                        <span class={row.criticalValClass}>{row.Critical_Violations__c}</span>
+                        <span class={row.warningValClass}>{row.Warning_Violations__c}</span>
+                        <span class={row.statusBadgeClass}>{row.Status__c}</span>
+                    </div>
+                </template>
+            </template>
+            <template lwc:else>
+                <div class="mini-scan-empty">No scan history yet. Run a scan to see results.</div>
+            </template>
+        </div>
     </div>
 </template>

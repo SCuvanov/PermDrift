@@ -20,6 +20,26 @@ public with sharing class DriftwatchLWCController {
         }
     }
 
+    /**
+     * Impacted_Users__c is Long Text and cannot appear in SOQL WHERE — filter in memory after query.
+     */
+    private static Boolean violationHasImpactedUsersSignal(Driftwatch_Compliance_Violation__c v) {
+        return (v.Offending_User_Count__c != null && v.Offending_User_Count__c > 0)
+            || String.isNotBlank(v.Impacted_Users__c);
+    }
+
+    private static List<Driftwatch_Compliance_Violation__c> filterViolationsWithImpactedUsers(
+        List<Driftwatch_Compliance_Violation__c> rows
+    ) {
+        List<Driftwatch_Compliance_Violation__c> out = new List<Driftwatch_Compliance_Violation__c>();
+        for (Driftwatch_Compliance_Violation__c v : rows) {
+            if (violationHasImpactedUsersSignal(v)) {
+                out.add(v);
+            }
+        }
+        return out;
+    }
+
     @AuraEnabled(cacheable=true)
     public static List<Driftwatch_Compliance_Scan__c> getScanHistory() {
         return [
@@ -30,6 +50,21 @@ public with sharing class DriftwatchLWCController {
             ORDER BY Started_At__c DESC
             LIMIT 20
         ];
+    }
+
+    /**
+     * Resolves a User record Id from a Salesforce username (User.Username).
+     * Used by Violations UI to open user records from impacted-user chip labels
+     * formatted as "Name (username)" from the rule engine.
+     */
+    @AuraEnabled(cacheable=true)
+    public static Id getUserIdByUsername(String username) {
+        if (username == null || username.trim() == '') {
+            return null;
+        }
+        String u = username.trim();
+        List<User> rows = [SELECT Id FROM User WHERE Username = :u LIMIT 1];
+        return rows.isEmpty() ? null : rows[0].Id;
     }
 
     @AuraEnabled(cacheable=true)
@@ -75,7 +110,9 @@ public with sharing class DriftwatchLWCController {
         String soql = baseQuery + ' WHERE ' + String.join(conditions, ' AND ') +
             ' ORDER BY Detected_At__c DESC LIMIT 500';
 
-        return Database.queryWithBinds(soql, bindVars, AccessLevel.SYSTEM_MODE);
+        return filterViolationsWithImpactedUsers(
+            Database.queryWithBinds(soql, bindVars, AccessLevel.SYSTEM_MODE)
+        );
     }
 
     @AuraEnabled
