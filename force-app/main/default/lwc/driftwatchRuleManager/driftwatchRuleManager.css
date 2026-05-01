@@ -82,6 +82,93 @@
     padding: 1px 5px;
     font-size: 11px;
 }
+.help-banner__lead {
+    margin: 0 0 12px;
+}
+.help-banner__sub {
+    margin: 16px 0 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #181818;
+}
+.help-banner__sub:first-of-type {
+    margin-top: 12px;
+}
+.help-banner__list {
+    margin: 0 0 0 18px;
+    padding: 0;
+    list-style-type: disc;
+}
+.help-banner__list--ordered {
+    list-style-type: decimal;
+}
+.help-banner__list li {
+    margin: 6px 0;
+}
+.help-banner__note {
+    margin: 0 0 8px;
+    font-size: 11px;
+    color: #3e4a5b;
+}
+.help-banner__examples {
+    margin: 0;
+}
+.help-banner__examples dt {
+    margin: 12px 0 4px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #0176d3;
+}
+.help-banner__examples dt:first-child {
+    margin-top: 0;
+}
+.help-banner__examples dd {
+    margin: 0 0 0 12px;
+    padding: 0;
+    font-size: 12px;
+    color: #032d60;
+    line-height: 1.55;
+}
+.help-banner__sample-label {
+    margin: 0 0 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: #5e6b7a;
+}
+.help-banner__sample-fields {
+    margin: 0 0 12px 18px;
+    padding: 0;
+    list-style-type: disc;
+}
+.help-banner__sample-fields li {
+    margin: 4px 0;
+}
+.help-banner__flagged {
+    margin: 0 0 10px;
+    padding: 10px 12px;
+    background: #fff;
+    border-left: 3px solid #ba0517;
+    border-radius: 0 6px 6px 0;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .06);
+}
+.help-banner__flagged strong {
+    color: #ba0517;
+}
+.help-banner__not-flagged {
+    margin: 0;
+    padding: 10px 12px;
+    background: #f3faf3;
+    border-left: 3px solid #2e844a;
+    border-radius: 0 6px 6px 0;
+    font-size: 11px;
+    color: #3e4a5b;
+    line-height: 1.55;
+}
+.help-banner__not-flagged strong {
+    color: #2e844a;
+}
 
 /* ── Framework sections ──────────────────────────────────────── */
 .fw-section { margin-bottom: 28px; }

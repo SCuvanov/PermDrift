@@ -17,19 +17,203 @@
     <!-- Help banner -->
     <template lwc:if={showHelp}>
         <div class="help-banner">
-            <h4>Field Reference</h4>
-            <p>
-                Create and edit rows on <strong>Driftwatch Compliance Rule</strong>
+            <h4>How to configure compliance rules</h4>
+            <p class="help-banner__lead">
+                Rules are stored on <strong>Driftwatch Compliance Rule</strong>
                 (<code>Driftwatch_Compliance_Rule__c</code>). Only records with
-                <strong>Active</strong> checked are scanned.
+                <strong>Is Active</strong> are evaluated when a scan runs. Use the
+                <strong>Permission Explorer</strong> tab to look up valid permission API names.
             </p>
-            <p style="margin-top: 8px;">
-                <strong>Rule Modes:</strong>
-                Use <code>MAX_PERMISSION_SETS:N</code> for threshold rules.
-                Set Object + Field API Name for FLS rules, Object only for object-level,
-                or leave both blank for system permission rules.
-                See the Permission Explorer tab for valid <code>Permissions*</code> values.
+
+            <h5 class="help-banner__sub">How the engine picks a rule type</h5>
+            <ol class="help-banner__list help-banner__list--ordered">
+                <li>
+                    If <strong>Forbidden Permission</strong> starts with
+                    <code>MAX_PERMISSION_SETS:</code> → <strong>threshold</strong> (counts custom permission sets per user).
+                </li>
+                <li>
+                    Else if <strong>Field API Name</strong> is set → <strong>field (FLS)</strong>
+                    (requires <strong>Object API Name</strong> as well).
+                </li>
+                <li>
+                    Else if <strong>Object API Name</strong> is set → <strong>object</strong> (CRUD / object permissions).
+                </li>
+                <li>
+                    Else → <strong>system / org</strong> (boolean flags on <code>PermissionSet</code>).
+                </li>
+            </ol>
+
+            <h5 class="help-banner__sub">Core fields</h5>
+            <ul class="help-banner__list">
+                <li>
+                    <strong>Rule Display Name</strong> — Title in the app and on violations.
+                </li>
+                <li>
+                    <strong>Rule Code</strong> — Short stable identifier (shown on rule cards).
+                </li>
+                <li>
+                    <strong>Rule Description</strong> — Policy context; surfaces in violation UI where helpful.
+                </li>
+                <li>
+                    <strong>Severity</strong> — Critical or Warning on generated violations.
+                </li>
+                <li>
+                    <strong>Framework</strong> — Groups rules in this screen (e.g. SOC2, Salesforce Baseline).
+                </li>
+                <li>
+                    <strong>Forbidden Permission</strong> — What is being checked; format depends on rule type (see below).
+                </li>
+                <li>
+                    <strong>Object API Name</strong> — SObject API name for object or field rules (e.g. <code>Account</code>).
+                </li>
+                <li>
+                    <strong>Field API Name</strong> —
+                    Field API name only for FLS rules (e.g. <code>AnnualRevenue</code>), not <code>Account.AnnualRevenue</code>.
+                </li>
+            </ul>
+
+            <h5 class="help-banner__sub">Forbidden Permission by type</h5>
+            <ul class="help-banner__list">
+                <li>
+                    <strong>System / org:</strong> Boolean field on <code>PermissionSet</code>.
+                    Use the full API name (e.g. <code>PermissionsApiEnabled</code>) or the suffix (e.g. <code>ApiEnabled</code>);
+                    the scanner prepends <code>Permissions</code> when missing.
+                </li>
+                <li>
+                    <strong>Object:</strong> Column on <code>ObjectPermissions</code>
+                    (e.g. <code>ModifyAllRecords</code> → <code>PermissionsModifyAllRecords</code>).
+                </li>
+                <li>
+                    <strong>Field:</strong> Column on <code>FieldPermissions</code>
+                    (e.g. <code>Read</code>, <code>Edit</code> → <code>PermissionsRead</code> / <code>PermissionsEdit</code>).
+                </li>
+                <li>
+                    <strong>Threshold:</strong> Exactly <code>MAX_PERMISSION_SETS:<em>N</em></code>.
+                    Counts active assignments to <strong>custom</strong> permission sets per user (profile-backed sets excluded).
+                    A violation is raised when count is <strong>greater than</strong> <em>N</em>.
+                </li>
+            </ul>
+
+            <h5 class="help-banner__sub">Exempt principals (permission sets &amp; profiles)</h5>
+            <p class="help-banner__note">
+                Values are <strong>comma-separated</strong>, trimmed for matching.
+                On custom permission sets, matching uses <strong>Permission Set Name</strong> (developer/API name on the permission set record).
+                On profile-owned sets, matching uses <strong>Profile Name</strong>.
             </p>
+            <ul class="help-banner__list">
+                <li>
+                    <strong>Allowed Permission Sets</strong> —
+                    Those custom permission sets are <strong>not</strong> reported for this rule if the forbidden access is only granted through them (blocked list wins if the same name is listed there).
+                </li>
+                <li>
+                    <strong>Blocked Permission Sets</strong> —
+                    Always treated as violating if they grant the permission (even if also listed under Allowed).
+                </li>
+                <li>
+                    <strong>Allowed Profiles</strong> /
+                    <strong>Blocked Profiles</strong> —
+                    Same idea for permission sets delivered through a profile.
+                </li>
+            </ul>
+
+            <h5 class="help-banner__sub">Assignee exemptions (users &amp; roles)</h5>
+            <p class="help-banner__note">
+                For <strong>system, object, and field</strong> rules: if <strong>Allowed Users</strong> and
+                <strong>Allowed Roles</strong> are both empty, assignee-based coverage is off—violations still list principals,
+                with impacted-user details when there are active assignees. If you fill allowed lists, a permission source is
+                <strong>omitted</strong> only when it has at least one active assignment and
+                <strong>every</strong> active assignee is allowed (by username or role) and not blocked.
+                Sources with <strong>no</strong> active assignees are still flagged.
+            </p>
+            <ul class="help-banner__list">
+                <li>
+                    <strong>Allowed / Blocked Users</strong> —
+                    For system/object/field rules: match <strong>User.Username</strong>.
+                    For <strong>threshold</strong> rules, <strong>Allowed Users</strong> matches
+                    <strong>User Name</strong> (full name string), not username—enter it exactly as on the user record.
+                </li>
+                <li>
+                    <strong>Allowed / Blocked Roles</strong> — Match <strong>UserRole.Name</strong> (role name).
+                    Blocked roles and blocked users are never exempt.
+                </li>
+            </ul>
+
+            <h5 class="help-banner__sub">Examples (sample rules and what gets flagged)</h5>
+            <dl class="help-banner__examples">
+                <dt>System permission — REST API access on any permission set</dt>
+                <dd>
+                    <p class="help-banner__sample-label">Sample configuration</p>
+                    <ul class="help-banner__sample-fields">
+                        <li><strong>Rule Display Name:</strong> Block API on broad PS</li>
+                        <li><strong>Forbidden Permission:</strong> <code>ApiEnabled</code> (same as <code>PermissionsApiEnabled</code>)</li>
+                        <li><strong>Object / Field API Name:</strong> leave blank</li>
+                        <li><strong>Allowed Permission Sets (optional):</strong> <code>CI_Deploy_API</code> — a PS by <strong>Name</strong> you treat as approved</li>
+                    </ul>
+                    <p class="help-banner__flagged">
+                        <strong>Flagged as a violation:</strong> Every custom or profile permission set whose
+                        <em>API Enabled</em> checkbox is on—typically listed as the offending principal
+                        <code>My_Integration_PS</code>, <code>System Administrator</code> (profile), etc.
+                        Impacted users are active assignees of that set who are not exempt via your Allowed Users / Roles (if configured).
+                    </p>
+                    <p class="help-banner__not-flagged">
+                        <strong>Not flagged:</strong> Permission sets with API disabled.
+                        If <code>CI_Deploy_API</code> is in <strong>Allowed Permission Sets</strong> and also has API enabled, that set is skipped
+                        (unless the same name appears under <strong>Blocked Permission Sets</strong>).
+                    </p>
+                </dd>
+                <dt>Object permission — “Modify All” on Opportunity</dt>
+                <dd>
+                    <p class="help-banner__sample-label">Sample configuration</p>
+                    <ul class="help-banner__sample-fields">
+                        <li><strong>Object API Name:</strong> <code>Opportunity</code></li>
+                        <li><strong>Forbidden Permission:</strong> <code>ModifyAllRecords</code></li>
+                        <li><strong>Field API Name:</strong> leave blank</li>
+                    </ul>
+                    <p class="help-banner__flagged">
+                        <strong>Flagged as a violation:</strong> Any permission set (or profile) whose
+                        Opportunity object permissions include <em>Modify All Data</em> for Opportunity—principal appears as the permission set name or profile name.
+                    </p>
+                    <p class="help-banner__not-flagged">
+                        <strong>Not flagged:</strong> Sets that have other Opportunity rights but do not grant Modify All Records for Opportunity.
+                    </p>
+                </dd>
+                <dt>Field (FLS) — read access to Account Annual Revenue</dt>
+                <dd>
+                    <p class="help-banner__sample-label">Sample configuration</p>
+                    <ul class="help-banner__sample-fields">
+                        <li><strong>Object API Name:</strong> <code>Account</code></li>
+                        <li><strong>Field API Name:</strong> <code>AnnualRevenue</code> (not <code>Account.AnnualRevenue</code>)</li>
+                        <li><strong>Forbidden Permission:</strong> <code>Read</code> (evaluated as <code>PermissionsRead</code> on <code>FieldPermissions</code>)</li>
+                    </ul>
+                    <p class="help-banner__flagged">
+                        <strong>Flagged as a violation:</strong> Any principal whose field-level security grants <em>Read</em>
+                        on <code>Account.AnnualRevenue</code>. The violation calls out that principal (permission set or profile).
+                    </p>
+                    <p class="help-banner__not-flagged">
+                        <strong>Not flagged:</strong> Principals whose field-level <em>Read</em> is off for <code>Account.AnnualRevenue</code>
+                        (no matching <code>FieldPermissions</code> row with read granted).
+                    </p>
+                </dd>
+                <dt>Threshold — too many custom permission sets per user</dt>
+                <dd>
+                    <p class="help-banner__sample-label">Sample configuration</p>
+                    <ul class="help-banner__sample-fields">
+                        <li><strong>Forbidden Permission:</strong> <code>MAX_PERMISSION_SETS:2</code></li>
+                        <li><strong>Object / Field API Name:</strong> leave blank</li>
+                        <li><strong>Allowed Users (optional):</strong> not used for username here—values must match <strong>User Name</strong> (full name on the user record), e.g. <code>Pat Lee</code></li>
+                    </ul>
+                    <p class="help-banner__flagged">
+                        <strong>Flagged as a violation:</strong> Each <strong>active user</strong> who has <strong>more than two</strong>
+                        assignments to <strong>custom</strong> permission sets (profile-backed sets do not count toward that number).
+                        One violation row per qualifying user; the offending “principal” shown is that user, and the count is their assignment total.
+                    </p>
+                    <p class="help-banner__not-flagged">
+                        <strong>Not flagged:</strong> Users with 2 or fewer custom permission set assignments.
+                        Users listed exactly under <strong>Allowed Users</strong> (by full name) may be excluded; users in
+                        <strong>Allowed Roles</strong> can be excluded in a follow-up step when that list is set.
+                    </p>
+                </dd>
+            </dl>
         </div>
     </template>
 

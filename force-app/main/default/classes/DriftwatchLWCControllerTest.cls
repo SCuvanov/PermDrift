@@ -31,24 +31,21 @@ private class DriftwatchLWCControllerTest {
                 Framework__c = 'SOC2', Status__c = 'Open',
                 Compliance_Scan__c = correlationToScanId.get('lwc-run-1'),
                 Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
-                Offending_Principal__c = 'BadPS',
-                Offending_User_Count__c = 1
+                Offending_Principal__c = 'BadPS'
             ),
             new Driftwatch_Compliance_Violation__c(
                 Rule_Name__c = 'Internal MaxPS', Severity__c = 'Warning',
                 Framework__c = 'Internal', Status__c = 'Open',
                 Compliance_Scan__c = correlationToScanId.get('lwc-run-1'),
                 Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
-                Offending_Principal__c = 'User A',
-                Offending_User_Count__c = 1
+                Offending_Principal__c = 'User A'
             ),
             new Driftwatch_Compliance_Violation__c(
                 Rule_Name__c = 'HIPAA Keys', Severity__c = 'Critical',
                 Framework__c = 'HIPAA', Status__c = 'Open',
                 Compliance_Scan__c = correlationToScanId.get('lwc-run-2'),
                 Scan_Run_Id__c = 'lwc-run-2', Detected_At__c = System.now(),
-                Offending_Principal__c = 'UnsafePS',
-                Offending_User_Count__c = 1
+                Offending_Principal__c = 'UnsafePS'
             )
         };
         insert violations;

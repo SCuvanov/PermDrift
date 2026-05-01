@@ -1,23 +1,6 @@
 @RestResource(urlMapping='/driftwatch/*')
 global with sharing class DriftwatchAPIController {
 
-    private static Boolean violationHasImpactedUsersSignal(Driftwatch_Compliance_Violation__c v) {
-        return (v.Offending_User_Count__c != null && v.Offending_User_Count__c > 0)
-            || String.isNotBlank(v.Impacted_Users__c);
-    }
-
-    private static List<Driftwatch_Compliance_Violation__c> filterViolationsWithImpactedUsers(
-        List<Driftwatch_Compliance_Violation__c> rows
-    ) {
-        List<Driftwatch_Compliance_Violation__c> out = new List<Driftwatch_Compliance_Violation__c>();
-        for (Driftwatch_Compliance_Violation__c v : rows) {
-            if (violationHasImpactedUsersSignal(v)) {
-                out.add(v);
-            }
-        }
-        return out;
-    }
-
     @HttpPost
     global static void triggerScan() {
         RestResponse res = RestContext.response;
@@ -61,9 +44,7 @@ global with sharing class DriftwatchAPIController {
             }
             soql += ' ORDER BY Detected_At__c DESC LIMIT 500';
 
-            List<Driftwatch_Compliance_Violation__c> violations = filterViolationsWithImpactedUsers(
-                Database.query(soql)
-            );
+            List<Driftwatch_Compliance_Violation__c> violations = Database.query(soql);
             res.statusCode   = 200;
             res.responseBody = Blob.valueOf(JSON.serialize(violations));
         } catch (Exception e) {
