@@ -4,7 +4,6 @@
     <description>Structured explanation of which permission applies, through which permission set or profile, and optional object/field scope.</description>
     <label>Technical Cause</label>
     <length>32768</length>
-    <trackHistory>false</trackHistory>
     <trackTrending>false</trackTrending>
     <type>LongTextArea</type>
     <visibleLines>3</visibleLines>

@@ -5,6 +5,7 @@ import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import { refreshApex } from '@salesforce/apex';
 import getViolations from '@salesforce/apex/DriftwatchLWCController.getViolations';
 import getUserIdByUsername from '@salesforce/apex/DriftwatchLWCController.getUserIdByUsername';
+import lookupPrincipalId from '@salesforce/apex/DriftwatchLWCController.lookupPrincipalId';
 import acknowledgeViolation from '@salesforce/apex/DriftwatchLWCController.acknowledgeViolation';
 
 const WHY_MAX = 220;
@@ -75,7 +76,7 @@ function dateGroupLabel(dateKey) {
 }
 
 function enrichViolation(v) {
-    const rule       = v.Rule__r || {};
+    const rule       = v.Compliance_Rule__r || {};
     const forbidden  = nz(rule.Forbidden_Permission__c);
     const principal  = nz(v.Offending_Principal__c);
     const obj        = nz(v.Object_API_Name__c);
@@ -123,6 +124,7 @@ function enrichViolation(v) {
     }
 
     let detectedDisplay = '';
+    let openForDays = '';
     if (v.Detected_At__c) {
         try {
             const d = new Date(v.Detected_At__c);
@@ -131,6 +133,8 @@ function enrichViolation(v) {
                     month: 'short', day: 'numeric', year: 'numeric',
                     hour: '2-digit', minute: '2-digit'
                 });
+                const days = Math.floor((Date.now() - d.getTime()) / 86400000);
+                openForDays = days < 1 ? 'Less than 1 day' : days === 1 ? '1 day' : `${days} days`;
             }
         } catch { /* ignore */ }
     }
@@ -147,12 +151,28 @@ function enrichViolation(v) {
     });
     const cardUserChipOverflow = userChipResult.overflow;
 
-    // Profile chips — from Offending_Principal__c (comma/semicolon/pipe-delimited)
+    // Principal chips — from Offending_Principal__c (comma/semicolon/pipe-delimited)
     const profileChipResult  = makeChips(principal);
+    
+    let cardPrincipalLabel = 'Offending Principal';
+    let principalType = null;
+    
     const cardProfileChipItems = profileChipResult.chips.map((label, idx) => ({
-        key: `${v.Id}-pc-${idx}`, label
+        key: `${v.Id}-pc-${idx}`, label, principalType
     }));
     const cardProfileCount = profileChipResult.chips.length + profileChipResult.overflow || 1;
+    if (forbidden.toUpperCase().startsWith('MAX_PERMISSION_SETS:')) {
+        cardPrincipalLabel = 'Offending User';
+    } else {
+        const cause = nz(v.Technical_Cause__c);
+        if (cause.includes('via Profile:')) {
+            cardPrincipalLabel = 'Offending Profile';
+            principalType = 'Profile';
+        } else if (cause.includes('via Permission Set:')) {
+            cardPrincipalLabel = 'Offending Permission Set';
+            principalType = 'PermissionSet';
+        }
+    }
 
     const showUsersImpactedStat = userCount != null && nz(String(userCount)) !== '';
     const cardHasUsersRow  = showUsersImpactedStat || cardUserChipItems.length > 0 || cardUserChipOverflow > 0;
@@ -174,15 +194,17 @@ function enrichViolation(v) {
         cardWhatLine,
         cardViolationContext: ctxLine,
         cardDetectedDisplay:  detectedDisplay,
-        cardHasRuleLink:      Boolean(v.Rule__c),
-        ruleLinkLabel:        v.Rule__c ? nz(v.Rule_Name__c) || 'View rule' : '',
-        displayRuleNamePlain: nz(v.Rule_Name__c) || '—',
+        openForDays,
+        cardHasRuleLink:      Boolean(v.Compliance_Rule__c),
+        ruleLinkLabel:        v.Compliance_Rule__c ? nz(v.Compliance_Rule_Name__c) || 'View rule' : '',
+        displayRuleNamePlain: nz(v.Compliance_Rule_Name__c) || '—',
         cardUserChipItems,
         cardUserChipOverflow,
         cardHasUsersRow,
         cardProfileChipItems,
         cardProfileCount,
         cardHasProfileRow,
+        cardPrincipalLabel,
         cardForbiddenPermission: forbidden,
         showUsersImpactedStat,
         cardUserCountDisplay: showUsersImpactedStat ? String(userCount) : '',
@@ -278,6 +300,12 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         }));
     }
 
+    get totalViolationsMeta() {
+        if (this.isLoading) return '';
+        const n = this.violations.length;
+        return n ? `${n} open violation${n !== 1 ? 's' : ''}` : '';
+    }
+
     get criticalCount() {
         return this.violations.filter(v => v.Severity__c === 'Critical').length;
     }
@@ -326,7 +354,7 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         const active = this.sortedBy;
         return [
             { label: 'Detected At',         value: 'Detected_At__c',         selected: active === 'Detected_At__c' },
-            { label: 'Rule Name',            value: 'Rule_Name__c',            selected: active === 'Rule_Name__c' },
+            { label: 'Rule Name',            value: 'Compliance_Rule_Name__c',            selected: active === 'Compliance_Rule_Name__c' },
             { label: 'Violation Number',     value: 'Name',                   selected: active === 'Name' },
             { label: 'Severity',             value: 'Severity__c',            selected: active === 'Severity__c' },
             { label: 'Framework',            value: 'Framework__c',           selected: active === 'Framework__c' },
@@ -381,6 +409,33 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
                     message: msg,
                     variant: 'error'
                 }));
+            });
+    }
+
+    handlePrincipalChipClick(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const name = event.currentTarget.dataset.name;
+        const type = event.currentTarget.dataset.type;
+        if (!name || !type) return;
+        lookupPrincipalId({ principalType: type, name })
+            .then((recordId) => {
+                if (!recordId) {
+                    this.dispatchEvent(new ShowToastEvent({
+                        title: 'Record not found',
+                        message: `Could not find a ${type} record for "${name}".`,
+                        variant: 'warning'
+                    }));
+                    return;
+                }
+                this[NavigationMixin.Navigate]({
+                    type: 'standard__recordPage',
+                    attributes: { recordId, actionName: 'view' }
+                });
+            })
+            .catch((error) => {
+                const msg = (error.body && error.body.message) ? error.body.message : 'Unable to look up record.';
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: msg, variant: 'error' }));
             });
     }
 

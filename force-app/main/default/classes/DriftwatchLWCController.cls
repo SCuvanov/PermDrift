@@ -47,6 +47,34 @@ public with sharing class DriftwatchLWCController {
         return rows.isEmpty() ? null : rows[0].Id;
     }
 
+    /**
+     * Resolves a record Id by principal type and name.
+     * principalType: 'User' (by Username), 'Profile' (by Name),
+     *                'PermissionSet' (by Name), 'UserRole' (by Name)
+     */
+    @AuraEnabled(cacheable=true)
+    public static Id lookupPrincipalId(String principalType, String name) {
+        if (String.isBlank(principalType) || String.isBlank(name)) return null;
+        String n = name.trim();
+        if (principalType == 'User') {
+            List<User> rows = [SELECT Id FROM User WHERE Username = :n LIMIT 1];
+            return rows.isEmpty() ? null : rows[0].Id;
+        }
+        if (principalType == 'Profile') {
+            List<Profile> rows = [SELECT Id FROM Profile WHERE Name = :n LIMIT 1];
+            return rows.isEmpty() ? null : rows[0].Id;
+        }
+        if (principalType == 'PermissionSet') {
+            List<PermissionSet> rows = [SELECT Id FROM PermissionSet WHERE Name = :n LIMIT 1];
+            return rows.isEmpty() ? null : rows[0].Id;
+        }
+        if (principalType == 'UserRole') {
+            List<UserRole> rows = [SELECT Id FROM UserRole WHERE Name = :n LIMIT 1];
+            return rows.isEmpty() ? null : rows[0].Id;
+        }
+        return null;
+    }
+
     @AuraEnabled(cacheable=true)
     public static List<Driftwatch_Compliance_Violation__c> getViolations(
         String scanRunId,
@@ -54,12 +82,12 @@ public with sharing class DriftwatchLWCController {
         String framework
     ) {
         String baseQuery =
-            'SELECT Id, Name, Rule_Name__c, Severity__c, Framework__c,' +
-            ' Rule__c, Offending_Principal__c, Offending_User_Count__c,' +
+            'SELECT Id, Name, Compliance_Rule_Name__c, Severity__c, Framework__c,' +
+            ' Compliance_Rule__c, Offending_Principal__c, Offending_User_Count__c,' +
             ' Impacted_Users__c, Technical_Cause__c,' +
             ' Object_API_Name__c, Field_API_Name__c,' +
-            ' Detected_At__c, Scan_Run_Id__c, Compliance_Scan__c, Status__c, Resolution_Notes__c,' +
-            ' Rule__r.Rule_Code__c, Rule__r.Rule_Description__c, Rule__r.Forbidden_Permission__c' +
+            ' Detected_At__c, Compliance_Scan_Run_Id__c, Compliance_Scan__c, Status__c, Resolution_Notes__c,' +
+            ' Compliance_Rule__r.Rule_Code__c, Compliance_Rule__r.Rule_Description__c, Compliance_Rule__r.Forbidden_Permission__c' +
             ' FROM Driftwatch_Compliance_Violation__c';
 
         Map<String, Object> bindVars = new Map<String, Object>();
@@ -74,7 +102,7 @@ public with sharing class DriftwatchLWCController {
                 conditions.add('Compliance_Scan__c = :pComplianceScan');
                 bindVars.put('pComplianceScan', complianceScanRecId);
             } else {
-                conditions.add('Scan_Run_Id__c = :pScanRunCorrelation');
+                conditions.add('Compliance_Scan_Run_Id__c = :pScanRunCorrelation');
                 bindVars.put('pScanRunCorrelation', scanRunId.trim());
             }
         }
@@ -393,9 +421,7 @@ public with sharing class DriftwatchLWCController {
                 'System permission',
                 fieldApi,
                 fieldApi,
-                'Leave Object API Name and Field API Name empty. Evaluated on PermissionSet.' +
-                    systemScopeNote(suffix) +
-                    '\nOrg-specific: some permissions appear only when the feature is licensed.',
+                'PermissionSet. Leave Object + Field API Name blank.' + systemScopeNote(suffix),
                 tab,
                 d.getLabel()
             ));
@@ -408,10 +434,7 @@ public with sharing class DriftwatchLWCController {
                         'System permission',
                         'Permissions' + fallback,
                         'Permissions' + fallback,
-                        'Reference row: core org-wide privilege. Leave Object API Name and Field API Name empty. Evaluated on PermissionSet.'
-                            +
-                            systemScopeNote(fallback) +
-                            '\nIf this flag is not deployed in your org edition, omit rules that reference it.',
+                        'PermissionSet. Leave Object + Field API Name blank. Org-wide privilege.' + systemScopeNote(fallback),
                         TAB_GLOBAL_DATA,
                         fallbackGlobalAnchorLabel(fallback)
                     )
@@ -426,9 +449,7 @@ public with sharing class DriftwatchLWCController {
                         'System permission',
                         'Permissions' + userSuffix,
                         'Permissions' + userSuffix,
-                        'Reference row: user and access administration. Leave Object API Name and Field API Name empty. Evaluated on PermissionSet.'
-                            +
-                            '\nIf this flag is not deployed in your org edition, omit rules that reference it.',
+                        'PermissionSet. Leave Object + Field API Name blank.',
                         TAB_USER_ACCESS,
                         FALLBACK_USER_ACCESS_ANCHORS.get(userSuffix)
                     )
@@ -437,17 +458,13 @@ public with sharing class DriftwatchLWCController {
         }
 
         Map<String, String> objectNotes = new Map<String, String>{
-            'Read' =>
-            'Scoped to Object API Name (and optionally Field API Name). This is CRUD/FLS on one object—not org-wide View All Data (see Global data access tab).',
-            'Create' =>
-            'Scoped to one object / field creation. Different from administering all metadata or all users.',
-            'Edit' => 'Scoped to one object / field. Not Modify All Data at the organization level.',
-            'Delete' => 'Scoped to one object / field deletion.',
-            'ViewAllRecords' =>
-            'Object or field visibility for all rows of one object—not the global View All Data permission.',
-            'ModifyAllRecords' =>
-            'Object-level modify-all for one object—not org-wide Modify All Data.',
-            'ViewAllFields' => 'Visibility of all fields for one object in field-level security evaluations.'
+            'Read'           => 'ObjectPermissions / FieldPermissions. Set Object API Name; add Field API Name for FLS.',
+            'Create'         => 'ObjectPermissions / FieldPermissions. Set Object API Name; add Field API Name for FLS.',
+            'Edit'           => 'ObjectPermissions / FieldPermissions. Set Object API Name; add Field API Name for FLS.',
+            'Delete'         => 'ObjectPermissions / FieldPermissions. Set Object API Name; add Field API Name for FLS.',
+            'ViewAllRecords' => 'ObjectPermissions. Set Object API Name only.',
+            'ModifyAllRecords' => 'ObjectPermissions. Set Object API Name only.',
+            'ViewAllFields'  => 'FieldPermissions. Set Object + Field API Name.'
         };
         Map<String, String> objectLabels = new Map<String, String>{
             'Read' => 'Read (single object / field)',
@@ -468,8 +485,7 @@ public with sharing class DriftwatchLWCController {
                     'Object or field permission',
                     fullPerm,
                     fullPerm,
-                    objectNotes.get(objPerm) +
-                        ' Set Object API Name on the rule. For field-level rules, also set Field API Name. Compared against ObjectPermissions / FieldPermissions.',
+                    objectNotes.get(objPerm),
                     TAB_OBJECT_FIELD,
                     objectLabels.get(objPerm)
                 )
@@ -481,7 +497,7 @@ public with sharing class DriftwatchLWCController {
                 'Threshold',
                 'MAX_PERMISSION_SETS:N',
                 'MAX_PERMISSION_SETS:N',
-                'Replace N with a positive integer (e.g. MAX_PERMISSION_SETS:5). Counts assigned custom permission sets per active user. Leave Object and Field API names empty. Allowed/Blocked Permission Set and Profile columns are not evaluated for threshold rules.',
+                'Replace N with a number (e.g. MAX_PERMISSION_SETS:5). Leave Object + Field blank. Counts custom PS assignments per user.',
                 TAB_THRESHOLD,
                 'Max permission sets per user (threshold)'
             )
@@ -513,10 +529,10 @@ public with sharing class DriftwatchLWCController {
     /** Notes that distinguish truly global privileges from similarly named object settings. */
     private static String systemScopeNote(String suffix) {
         if (suffix == 'ViewAllData' || suffix == 'ModifyAllData') {
-            return ' Org-wide privilege: broader than View All Records / Modify All Records configured on one object.';
+            return ' Org-wide — broader than object-level Read/Modify All Records.';
         }
         if (suffix == 'ViewEncryptedData' || suffix == 'QueryAllFiles') {
-            return ' Broad data/files visibility at the organization level.';
+            return ' Broad org-wide data/files visibility.';
         }
         return '';
     }

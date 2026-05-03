@@ -1,4 +1,5 @@
 import { LightningElement, wire, track } from 'lwc';
+import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getPermissionCatalog from '@salesforce/apex/DriftwatchLWCController.getPermissionCatalog';
 
 const TAB_DEFS = [
@@ -11,15 +12,7 @@ const TAB_DEFS = [
     { value: 'threshold',      label: 'Threshold',                help: 'MAX_PERMISSION_SETS:N counting custom permission-set assignments per user.' }
 ];
 
-const COLUMNS = [
-    { label: 'Permission (Salesforce)', fieldName: 'displayLabel',  type: 'text', wrapText: true, initialWidth: 220 },
-    { label: 'Category',               fieldName: 'ruleCategory',  type: 'text', initialWidth: 160 },
-    { label: 'Forbidden Permission Value', fieldName: 'apexFieldApi', type: 'text', wrapText: true, initialWidth: 260 },
-    { label: 'How To Configure',        fieldName: 'notes',         type: 'text', wrapText: true }
-];
-
 export default class DriftwatchPermissionExplorer extends LightningElement {
-    columns = COLUMNS;
 
     wiredCatalogResponse;
     catalog = [];
@@ -101,6 +94,25 @@ export default class DriftwatchPermissionExplorer extends LightningElement {
 
     get hasRows() {
         return this.filteredRows && this.filteredRows.length > 0;
+    }
+
+    handleCopyPermission(event) {
+        const val = event.currentTarget.dataset.value;
+        if (!val) return;
+        navigator.clipboard.writeText(val).catch(() => {
+            const inp = document.createElement('input');
+            inp.value = val;
+            document.body.appendChild(inp);
+            inp.select();
+            document.execCommand('copy');
+            document.body.removeChild(inp);
+        });
+        this.dispatchEvent(new ShowToastEvent({
+            title: 'Copied',
+            message: val,
+            variant: 'success',
+            mode: 'pester'
+        }));
     }
 
     get totalCountLabel() {

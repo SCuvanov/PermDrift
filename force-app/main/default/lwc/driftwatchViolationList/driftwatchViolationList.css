@@ -276,12 +276,18 @@
 .vio-card__detected {
     font-size: 11px;
     color: #5e6b7a;
-    white-space: nowrap;
     flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    padding-top: 2px;
+}
+.vio-card__detected-line {
     display: flex;
     align-items: center;
     gap: 4px;
-    padding-top: 2px;
+    white-space: nowrap;
 }
 .vio-card__detected-lbl {
     font-size: 10px;
@@ -369,6 +375,12 @@
     background: #f5f0ff;
     border: 1.5px solid #d4b8f7;
     color: #5e0ec0;
+    text-decoration: none;
+}
+a.vio-chip--profile:hover {
+    background: #ede0ff;
+    border-color: #9b51e0;
+    color: #4a0f9a;
 }
 .vio-chip--perm {
     font-family: "SF Mono", Consolas, monospace;

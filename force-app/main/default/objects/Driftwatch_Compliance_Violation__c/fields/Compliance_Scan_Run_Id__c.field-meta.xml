@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
-    <fullName>Rule_Name__c</fullName>
+    <fullName>Compliance_Scan_Run_Id__c</fullName>
     <externalId>false</externalId>
-    <label>Rule Name</label>
+    <label>Compliance Scan Run ID</label>
     <length>255</length>
     <required>false</required>
     <trackTrending>false</trackTrending>

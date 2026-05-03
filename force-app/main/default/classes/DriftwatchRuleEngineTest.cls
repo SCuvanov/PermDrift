@@ -51,9 +51,9 @@ private class DriftwatchRuleEngineTest {
         System.assert(runs[0].Critical_Violations__c >= 1, 'Should have at least 1 critical violation');
 
         List<Driftwatch_Compliance_Violation__c> violations = [
-            SELECT Rule_Name__c, Rule__c, Severity__c, Status__c, Compliance_Scan__c
+            SELECT Compliance_Rule_Name__c, Compliance_Rule__c, Severity__c, Status__c, Compliance_Scan__c
             FROM Driftwatch_Compliance_Violation__c
-            WHERE Scan_Run_Id__c = :runId
+            WHERE Compliance_Scan_Run_Id__c = :runId
         ];
         System.assert(!violations.isEmpty(), 'Violations should be persisted');
         System.assertEquals('Open', violations[0].Status__c);

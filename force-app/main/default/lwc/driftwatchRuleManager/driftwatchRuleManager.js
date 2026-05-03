@@ -2,6 +2,7 @@ import { LightningElement, track, wire } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getActiveRules from '@salesforce/apex/DriftwatchLWCController.getActiveRules';
+import lookupPrincipalId from '@salesforce/apex/DriftwatchLWCController.lookupPrincipalId';
 
 const FW_COLORS = {
     Internal: '#0176d3',
@@ -12,25 +13,24 @@ const FW_COLORS = {
 };
 const FW_COLOR_DEFAULT = '#5e6b7a';
 
-const ALLOWED_BYPASS_FIELDS = [
-    'Allowed_Permission_Sets__c', 'Allowed_Profiles__c',
-    'Allowed_Roles__c', 'Allowed_Users__c'
-];
-const BLOCKED_BYPASS_FIELDS = [
-    'Blocked_Permission_Sets__c', 'Blocked_Profiles__c',
-    'Blocked_Roles__c', 'Blocked_Users__c'
-];
+function toChips(val, type) {
+    if (!val || !String(val).trim()) return [];
+    return String(val).trim().split(',')
+        .map(s => s.trim())
+        .filter(Boolean)
+        .map((label, i) => ({ key: `${i}-${label}`, label, type: type || null }));
+}
 
-function summarizeBypass(rule, fields) {
-    return fields
-        .map(f => rule[f])
-        .filter(v => v != null && String(v).trim() !== '')
-        .map(v => String(v).trim())
-        .join('; ');
+function bypassSummary(blockedTotal, allowedTotal) {
+    const parts = [];
+    if (blockedTotal > 0) parts.push(`${blockedTotal} blocked`);
+    if (allowedTotal > 0) parts.push(`${allowedTotal} allowed`);
+    return 'Bypass · ' + parts.join(' · ');
 }
 
 export default class DriftwatchRuleManager extends NavigationMixin(LightningElement) {
     @track showHelp = false;
+    @track expandedRuleIds = {};
 
     wiredRulesResult;
 
@@ -67,13 +67,44 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
         for (const rule of this.rules) {
             const fw = rule.Framework__c || 'Uncategorized';
             if (!grouped[fw]) grouped[fw] = [];
-            const bypassAllowedLine = summarizeBypass(rule, ALLOWED_BYPASS_FIELDS);
-            const bypassBlockedLine = summarizeBypass(rule, BLOCKED_BYPASS_FIELDS);
+
+            const blockedUsersChips    = toChips(rule.Blocked_Users__c,            'User');
+            const blockedRolesChips    = toChips(rule.Blocked_Roles__c,            'UserRole');
+            const blockedProfilesChips = toChips(rule.Blocked_Profiles__c,         'Profile');
+            const blockedPermSetsChips = toChips(rule.Blocked_Permission_Sets__c,  'PermissionSet');
+            const allowedUsersChips    = toChips(rule.Allowed_Users__c,            'User');
+            const allowedRolesChips    = toChips(rule.Allowed_Roles__c,            'UserRole');
+            const allowedProfilesChips = toChips(rule.Allowed_Profiles__c,         'Profile');
+            const allowedPermSetsChips = toChips(rule.Allowed_Permission_Sets__c,  'PermissionSet');
+
+            const blockedTotal = blockedUsersChips.length + blockedRolesChips.length +
+                                 blockedProfilesChips.length + blockedPermSetsChips.length;
+            const allowedTotal = allowedUsersChips.length + allowedRolesChips.length +
+                                 allowedProfilesChips.length + allowedPermSetsChips.length;
+            const hasBypassRules = blockedTotal > 0 || allowedTotal > 0;
+            const isExpanded = Boolean(this.expandedRuleIds[rule.Id]);
+
             grouped[fw].push({
                 ...rule,
-                bypassAllowedLine,
-                bypassBlockedLine,
-                hasBypassSummary: Boolean(bypassAllowedLine || bypassBlockedLine),
+                blockedUsersChips,    blockedRolesChips,
+                blockedProfilesChips, blockedPermSetsChips,
+                allowedUsersChips,    allowedRolesChips,
+                allowedProfilesChips, allowedPermSetsChips,
+                hasBlockedUsers:    blockedUsersChips.length > 0,
+                hasBlockedRoles:    blockedRolesChips.length > 0,
+                hasBlockedProfiles: blockedProfilesChips.length > 0,
+                hasBlockedPermSets: blockedPermSetsChips.length > 0,
+                hasAllowedUsers:    allowedUsersChips.length > 0,
+                hasAllowedRoles:    allowedRolesChips.length > 0,
+                hasAllowedProfiles: allowedProfilesChips.length > 0,
+                hasAllowedPermSets: allowedPermSetsChips.length > 0,
+                hasAnyBlocked: blockedTotal > 0,
+                hasAnyAllowed: allowedTotal > 0,
+                hasBypassRules,
+                bypassSummaryText:  hasBypassRules ? bypassSummary(blockedTotal, allowedTotal) : '',
+                isExpanded,
+                bypassExpandedAttr: isExpanded ? 'true' : 'false',
+                bypassChevronIcon:  isExpanded ? 'utility:chevronup' : 'utility:chevrondown',
                 sevBadgeClass: rule.Severity__c === 'Critical'
                     ? 'sev-badge sev-badge--critical'
                     : 'sev-badge sev-badge--warning'
@@ -96,6 +127,11 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
         this.showHelp = !this.showHelp;
     }
 
+    handleToggleBypass(event) {
+        const ruleId = event.currentTarget.dataset.ruleId;
+        this.expandedRuleIds = { ...this.expandedRuleIds, [ruleId]: !this.expandedRuleIds[ruleId] };
+    }
+
     async handleCopyRule(event) {
         const code = event.currentTarget.dataset.ruleCode;
         if (!code) return;
@@ -115,6 +151,33 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
             type: 'standard__recordPage',
             attributes: { recordId, actionName: 'view' }
         });
+    }
+
+    handleChipClick(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const name = event.currentTarget.dataset.name;
+        const type = event.currentTarget.dataset.type;
+        if (!name || !type) return;
+        lookupPrincipalId({ principalType: type, name })
+            .then((recordId) => {
+                if (!recordId) {
+                    this.dispatchEvent(new ShowToastEvent({
+                        title: 'Record not found',
+                        message: `Could not find a ${type} record for "${name}".`,
+                        variant: 'warning'
+                    }));
+                    return;
+                }
+                this[NavigationMixin.Navigate]({
+                    type: 'standard__recordPage',
+                    attributes: { recordId, actionName: 'view' }
+                });
+            })
+            .catch((error) => {
+                const msg = (error.body && error.body.message) ? error.body.message : 'Unable to look up record.';
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: msg, variant: 'error' }));
+            });
     }
 
     handleAddNewRule() {

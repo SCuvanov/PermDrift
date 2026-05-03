@@ -27,24 +27,24 @@ private class DriftwatchLWCControllerTest {
 
         List<Driftwatch_Compliance_Violation__c> violations = new List<Driftwatch_Compliance_Violation__c>{
             new Driftwatch_Compliance_Violation__c(
-                Rule_Name__c = 'SOC2 Opp Modify', Severity__c = 'Critical',
+                Compliance_Rule_Name__c = 'SOC2 Opp Modify', Severity__c = 'Critical',
                 Framework__c = 'SOC2', Status__c = 'Open',
                 Compliance_Scan__c = correlationToScanId.get('lwc-run-1'),
-                Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
+                Compliance_Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
                 Offending_Principal__c = 'BadPS'
             ),
             new Driftwatch_Compliance_Violation__c(
-                Rule_Name__c = 'Internal MaxPS', Severity__c = 'Warning',
+                Compliance_Rule_Name__c = 'Internal MaxPS', Severity__c = 'Warning',
                 Framework__c = 'Internal', Status__c = 'Open',
                 Compliance_Scan__c = correlationToScanId.get('lwc-run-1'),
-                Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
+                Compliance_Scan_Run_Id__c = 'lwc-run-1', Detected_At__c = System.now(),
                 Offending_Principal__c = 'User A'
             ),
             new Driftwatch_Compliance_Violation__c(
-                Rule_Name__c = 'HIPAA Keys', Severity__c = 'Critical',
+                Compliance_Rule_Name__c = 'HIPAA Keys', Severity__c = 'Critical',
                 Framework__c = 'HIPAA', Status__c = 'Open',
                 Compliance_Scan__c = correlationToScanId.get('lwc-run-2'),
-                Scan_Run_Id__c = 'lwc-run-2', Detected_At__c = System.now(),
+                Compliance_Scan_Run_Id__c = 'lwc-run-2', Detected_At__c = System.now(),
                 Offending_Principal__c = 'UnsafePS'
             )
         };
@@ -131,12 +131,12 @@ private class DriftwatchLWCControllerTest {
         Test.stopTest();
 
         System.assertEquals(1, violations.size(), 'Should return 1 HIPAA violation');
-        System.assertEquals('HIPAA Keys', violations[0].Rule_Name__c);
+        System.assertEquals('HIPAA Keys', violations[0].Compliance_Rule_Name__c);
     }
 
     @isTest
     static void testAcknowledgeViolation() {
-        Driftwatch_Compliance_Violation__c v = [SELECT Id FROM Driftwatch_Compliance_Violation__c WHERE Rule_Name__c = 'SOC2 Opp Modify' LIMIT 1];
+        Driftwatch_Compliance_Violation__c v = [SELECT Id FROM Driftwatch_Compliance_Violation__c WHERE Compliance_Rule_Name__c = 'SOC2 Opp Modify' LIMIT 1];
 
         Test.startTest();
         DriftwatchLWCController.acknowledgeViolation(v.Id, 'Reviewed and accepted risk');

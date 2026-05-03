@@ -241,21 +241,132 @@
     margin: 0 0 10px;
     flex: 1;
 }
-.rule-card__perm {
+.rule-card__chips-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+}
+.rule-card__chips-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #9aa5b4;
+    margin-top: 3px;
+    flex-shrink: 0;
+}
+.rule-card__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+.rc-chip {
     display: inline-block;
+    border-radius: 20px;
+    font-size: 11px;
+    padding: 2px 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+}
+.rc-chip--perm {
     font-family: "SF Mono", Consolas, monospace;
-    font-size: 11px;
-    color: #0176d3;
+    font-size: 10px;
+    background: #f0f4f8;
+    border: 1.5px solid #c0cad4;
+    color: #344860;
+    letter-spacing: .02em;
+}
+.rc-chip--user {
+    background: #f0f2f5;
+    border: 1.5px solid #e1e4e8;
+    color: #444;
+    text-decoration: none;
+}
+a.rc-chip--user:hover {
     background: #e8f4fd;
-    border-radius: 5px;
-    padding: 4px 9px;
+    border-color: #0176d3;
+    color: #0176d3;
 }
-.rule-card__bypass {
+.rc-chip--role {
+    background: #fff4e5;
+    border: 1.5px solid #fcd59a;
+    color: #7a4400;
+    text-decoration: none;
+}
+a.rc-chip--role:hover {
+    background: #ffe8c0;
+    border-color: #dd7a01;
+    color: #5a3200;
+}
+.rc-chip--profile {
+    background: #f5f0ff;
+    border: 1.5px solid #d4b8f7;
+    color: #5e0ec0;
+    text-decoration: none;
+}
+a.rc-chip--profile:hover {
+    background: #ede0ff;
+    border-color: #9b51e0;
+    color: #4a0f9a;
+}
+.rc-chip--permset {
+    background: #e8f4fd;
+    border: 1.5px solid #b3d9f7;
+    color: #0176d3;
+    text-decoration: none;
+}
+a.rc-chip--permset:hover {
+    background: #cce5f8;
+    border-color: #0057b3;
+    color: #003f80;
+}
+/* ── Bypass toggle row ───────────────────────────────────────── */
+.rule-card__bypass-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 8px 0 0;
+    margin-top: 10px;
+    border: none;
+    border-top: 1px dashed #e1e4e8;
+    background: none;
+    cursor: pointer;
+    font-family: inherit;
     font-size: 11px;
+    font-weight: 600;
     color: #5e6b7a;
-    margin: 8px 0 0;
-    line-height: 1.4;
+    text-align: left;
+    gap: 6px;
 }
+.rule-card__bypass-toggle:hover { color: #0176d3; }
+.rule-card__bypass-toggle:focus { outline: none; }
+
+/* ── Bypass expanded detail ──────────────────────────────────── */
+.rule-card__bypass-detail {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+    border: 1px solid #e1e4e8;
+}
+.rule-card__bypass-group { display: flex; flex-direction: column; gap: 4px; }
+.rule-card__bypass-group-lbl {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin: 0 0 4px;
+}
+.rule-card__bypass-group-lbl--blocked { color: #ba0517; }
+.rule-card__bypass-group-lbl--allowed { color: #2e844a; }
 
 /* ── Severity badges ─────────────────────────────────────────── */
 .sev-badge {

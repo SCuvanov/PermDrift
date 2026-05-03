@@ -215,17 +215,8 @@ public with sharing class DriftwatchRuleEvaluator {
         Boolean ownedByProfile
     ) {
         String perm = rule.Forbidden_Permission__c != null ? rule.Forbidden_Permission__c.trim() : 'Unknown';
-        String scope = permissionScopeSentence(rule);
-        String via = ownedByProfile ? 'profile' : 'permission set';
-        return 'What: permission flag "' +
-            perm +
-            '" is enabled ' +
-            scope +
-            '. It is conveyed through Salesforce ' +
-            via +
-            ' "' +
-            principalLabel +
-            '" (see Impacted Users for assignees tied to source).';
+        String via = ownedByProfile ? 'Profile: ' : 'Permission Set: ';
+        return perm + ' is enabled via ' + via + principalLabel + '.';
     }
 
     private static String buildTechnicalCauseThreshold(
@@ -250,8 +241,8 @@ public with sharing class DriftwatchRuleEvaluator {
         String technicalCause
     ) {
         return new Driftwatch_Compliance_Violation__c(
-            Rule__c = rule.Id,
-            Rule_Name__c = rule.Rule_Display_Name__c,
+            Compliance_Rule__c = rule.Id,
+            Compliance_Rule_Name__c = rule.Rule_Display_Name__c,
             Severity__c = rule.Severity__c,
             Framework__c = rule.Framework__c,
             Offending_Principal__c = principal,
@@ -262,7 +253,7 @@ public with sharing class DriftwatchRuleEvaluator {
             Field_API_Name__c = rule.Field_API_Name__c,
             Detected_At__c = System.now(),
             Compliance_Scan__c = complianceScanId,
-            Scan_Run_Id__c = runCorrelationId,
+            Compliance_Scan_Run_Id__c = runCorrelationId,
             Status__c = 'Open'
         );
     }

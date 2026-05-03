@@ -1,5 +1,5 @@
 <template>
-    <c-driftwatch-page-header icon-name="utility:error" label="Violations"></c-driftwatch-page-header>
+    <c-driftwatch-page-header icon-name="utility:error" label="Violations" meta={totalViolationsMeta} icon-color="#ba0517"></c-driftwatch-page-header>
 
     <!-- Filters card -->
     <div class="dw-card dw-filters-card">
@@ -110,7 +110,7 @@
                                         <template lwc:if={row.cardHasRuleLink}>
                                             <a href="#"
                                                class="vio-card__rule-link"
-                                               data-rule-id={row.Rule__c}
+                                               data-rule-id={row.Compliance_Rule__c}
                                                onclick={handleOpenComplianceRule}>{row.ruleLinkLabel}</a>
                                         </template>
                                         <template lwc:else>
@@ -118,12 +118,20 @@
                                         </template>
                                     </div>
                                     <div class="vio-card__detected">
-                                        <span class="vio-card__detected-lbl">Detected</span>
-                                        <template lwc:if={row.cardDetectedDisplay}>
-                                            {row.cardDetectedDisplay}
-                                        </template>
-                                        <template lwc:else>
-                                            <span>&mdash;</span>
+                                        <div class="vio-card__detected-line">
+                                            <span class="vio-card__detected-lbl">Detected</span>
+                                            <template lwc:if={row.cardDetectedDisplay}>
+                                                {row.cardDetectedDisplay}
+                                            </template>
+                                            <template lwc:else>
+                                                <span>&mdash;</span>
+                                            </template>
+                                        </div>
+                                        <template lwc:if={row.openForDays}>
+                                            <div class="vio-card__detected-line">
+                                                <span class="vio-card__detected-lbl">Open For</span>
+                                                {row.openForDays}
+                                            </div>
                                         </template>
                                     </div>
                                 </div>
@@ -168,13 +176,24 @@
                                     <div class="vio-card__stats-row">
                                         <div class="vio-card__stat-block">
                                             <span class="vio-card__stat-num">{row.cardProfileCount}</span>
-                                            <span class="vio-card__stat-lbl">Offending Profile</span>
+                                            <span class="vio-card__stat-lbl">{row.cardPrincipalLabel}</span>
                                         </div>
                                         <div class="vio-card__chips">
                                             <template for:each={row.cardProfileChipItems} for:item="chip">
-                                                <span key={chip.key}
-                                                      class="vio-chip vio-chip--profile"
-                                                      title={chip.label}>{chip.label}</span>
+                                                <span key={chip.key} class="vio-chip-slot">
+                                                    <template lwc:if={chip.principalType}>
+                                                        <a href="#"
+                                                           class="vio-chip vio-chip--profile"
+                                                           title={chip.label}
+                                                           data-name={chip.label}
+                                                           data-type={chip.principalType}
+                                                           onclick={handlePrincipalChipClick}>{chip.label}</a>
+                                                    </template>
+                                                    <template lwc:else>
+                                                        <span class="vio-chip vio-chip--profile"
+                                                              title={chip.label}>{chip.label}</span>
+                                                    </template>
+                                                </span>
                                             </template>
                                             <template lwc:if={row.cardForbiddenPermission}>
                                                 <span class="vio-chip vio-chip--perm">{row.cardForbiddenPermission}</span>
@@ -251,7 +270,7 @@
                     <p class="dw-modal__meta">
                         <span class="dw-modal__meta-lbl">Violation</span> {selectedViolation.Name}
                         &nbsp;&bull;&nbsp;
-                        <span class="dw-modal__meta-lbl">Rule</span> {selectedViolation.Rule_Name__c}
+                        <span class="dw-modal__meta-lbl">Rule</span> {selectedViolation.Compliance_Rule_Name__c}
                     </p>
                     <p class="dw-modal__cause">{selectedViolation.cardWhatLine}</p>
                     <label class="dw-modal__notes-label" for="ack-notes">Resolution Notes</label>

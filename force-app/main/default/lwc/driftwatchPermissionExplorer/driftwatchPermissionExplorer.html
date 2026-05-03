@@ -1,5 +1,5 @@
 <template>
-    <c-driftwatch-page-header icon-name="utility:picklist_type" label="Permission Explorer"></c-driftwatch-page-header>
+    <c-driftwatch-page-header icon-name="utility:picklist_type" label="Permission Explorer" icon-color="#6e3399"></c-driftwatch-page-header>
 
     <template lwc:if={isLoading}>
         <lightning-spinner alternative-text="Loading Permission Catalog" size="medium"></lightning-spinner>
@@ -51,13 +51,35 @@
         <!-- Data table -->
         <template lwc:if={hasRows}>
             <div class="table-wrap">
-                <lightning-datatable
-                    key-field="_rowKey"
-                    hide-checkbox-column
-                    show-row-number-column
-                    columns={columns}
-                    data={filteredRows}>
-                </lightning-datatable>
+                <table class="pe-table">
+                    <thead>
+                        <tr>
+                            <th>Permission (Salesforce)</th>
+                            <th>Category</th>
+                            <th>Forbidden Permission</th>
+                            <th>How To Configure</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <template for:each={filteredRows} for:item="row">
+                            <tr key={row._rowKey}>
+                                <td>{row.displayLabel}</td>
+                                <td class="pe-td--category">{row.ruleCategory}</td>
+                                <td class="pe-td--perm">
+                                    <button class="pe-perm-chip"
+                                            title="Click to copy"
+                                            aria-label="Copy to clipboard"
+                                            data-value={row.apexFieldApi}
+                                            onclick={handleCopyPermission}>
+                                        {row.apexFieldApi}
+                                        <span class="pe-perm-chip__icon" aria-hidden="true">⧉</span>
+                                    </button>
+                                </td>
+                                <td class="pe-td--notes">{row.notes}</td>
+                            </tr>
+                        </template>
+                    </tbody>
+                </table>
             </div>
         </template>
         <template lwc:else>

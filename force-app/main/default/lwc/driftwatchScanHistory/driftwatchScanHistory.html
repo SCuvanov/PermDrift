@@ -1,5 +1,5 @@
 <template>
-    <c-driftwatch-page-header icon-name="utility:event" label="Scan History"></c-driftwatch-page-header>
+    <c-driftwatch-page-header icon-name="utility:event" label="Scan History" meta={lastScanMeta} icon-color="#2e844a"></c-driftwatch-page-header>
 
     <template lwc:if={isLoading}>
         <lightning-spinner alternative-text="Loading Scan History..." size="medium"></lightning-spinner>
@@ -65,7 +65,6 @@
             </div>
 
             <div class="dw-summary-bar">
-                <span>{filterSummaryText}</span>
                 <template lwc:if={hasActiveFilters}>
                     <span class="dw-filter-chip">
                         Filters on

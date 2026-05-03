@@ -1,5 +1,5 @@
 <template>
-    <c-driftwatch-page-header icon-name="utility:rules" label="Rule Manager">
+    <c-driftwatch-page-header icon-name="utility:rules" label="Rule Manager" icon-color="#dd7a01">
         <div slot="actions" class="rm-header-actions">
             <button class="dw-btn" aria-label="Toggle how to configure help" onclick={handleToggleHelp}>
                 How To Configure
@@ -257,19 +257,120 @@
                                data-record-id={rule.Id}
                                onclick={handleOpenRule}>{rule.Rule_Display_Name__c}</a>
                             <p class="rule-card__code">{rule.Rule_Code__c}</p>
-                            <p class="rule-card__desc">{rule.Rule_Description__c}</p>
-                            <template lwc:if={rule.Forbidden_Permission__c}>
-                                <span class="rule-card__perm">{rule.Forbidden_Permission__c}</span>
+                            <template lwc:if={rule.Rule_Description__c}>
+                                <p class="rule-card__desc">{rule.Rule_Description__c}</p>
                             </template>
-                            <template lwc:if={rule.hasBypassSummary}>
-                                <p class="rule-card__bypass">
-                                    <template lwc:if={rule.bypassAllowedLine}>
-                                        <span><strong>Exempt:</strong> {rule.bypassAllowedLine}</span>
-                                    </template>
-                                    <template lwc:if={rule.bypassBlockedLine}>
-                                        <span> &bull; <strong>No bypass:</strong> {rule.bypassBlockedLine}</span>
-                                    </template>
-                                </p>
+                            <template lwc:if={rule.Forbidden_Permission__c}>
+                                <div class="rule-card__chips-row">
+                                    <span class="rule-card__chips-lbl">Permission</span>
+                                    <span class="rc-chip rc-chip--perm">{rule.Forbidden_Permission__c}</span>
+                                </div>
+                            </template>
+                            <template lwc:if={rule.hasBypassRules}>
+                                <button class="rule-card__bypass-toggle"
+                                        data-rule-id={rule.Id}
+                                        aria-expanded={rule.bypassExpandedAttr}
+                                        aria-label={rule.bypassSummaryText}
+                                        onclick={handleToggleBypass}>
+                                    <span aria-hidden="true">{rule.bypassSummaryText}</span>
+                                    <span aria-hidden="true">
+                                        <lightning-icon icon-name={rule.bypassChevronIcon} size="xx-small"></lightning-icon>
+                                    </span>
+                                </button>
+                                <template lwc:if={rule.isExpanded}>
+                                    <div class="rule-card__bypass-detail">
+                                        <template lwc:if={rule.hasAnyBlocked}>
+                                            <div class="rule-card__bypass-group">
+                                                <p class="rule-card__bypass-group-lbl rule-card__bypass-group-lbl--blocked">Blocked</p>
+                                                <template lwc:if={rule.hasBlockedUsers}>
+                                                    <div class="rule-card__chips-row">
+                                                        <span class="rule-card__chips-lbl">Users</span>
+                                                        <div class="rule-card__chips">
+                                                            <template for:each={rule.blockedUsersChips} for:item="chip">
+                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--user" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <template lwc:if={rule.hasBlockedRoles}>
+                                                    <div class="rule-card__chips-row">
+                                                        <span class="rule-card__chips-lbl">Roles</span>
+                                                        <div class="rule-card__chips">
+                                                            <template for:each={rule.blockedRolesChips} for:item="chip">
+                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--role" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <template lwc:if={rule.hasBlockedProfiles}>
+                                                    <div class="rule-card__chips-row">
+                                                        <span class="rule-card__chips-lbl">Profiles</span>
+                                                        <div class="rule-card__chips">
+                                                            <template for:each={rule.blockedProfilesChips} for:item="chip">
+                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--profile" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <template lwc:if={rule.hasBlockedPermSets}>
+                                                    <div class="rule-card__chips-row">
+                                                        <span class="rule-card__chips-lbl">Perm Sets</span>
+                                                        <div class="rule-card__chips">
+                                                            <template for:each={rule.blockedPermSetsChips} for:item="chip">
+                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--permset" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+                                        <template lwc:if={rule.hasAnyAllowed}>
+                                            <div class="rule-card__bypass-group">
+                                                <p class="rule-card__bypass-group-lbl rule-card__bypass-group-lbl--allowed">Allowed</p>
+                                                <template lwc:if={rule.hasAllowedUsers}>
+                                                    <div class="rule-card__chips-row">
+                                                        <span class="rule-card__chips-lbl">Users</span>
+                                                        <div class="rule-card__chips">
+                                                            <template for:each={rule.allowedUsersChips} for:item="chip">
+                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--user" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <template lwc:if={rule.hasAllowedRoles}>
+                                                    <div class="rule-card__chips-row">
+                                                        <span class="rule-card__chips-lbl">Roles</span>
+                                                        <div class="rule-card__chips">
+                                                            <template for:each={rule.allowedRolesChips} for:item="chip">
+                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--role" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <template lwc:if={rule.hasAllowedProfiles}>
+                                                    <div class="rule-card__chips-row">
+                                                        <span class="rule-card__chips-lbl">Profiles</span>
+                                                        <div class="rule-card__chips">
+                                                            <template for:each={rule.allowedProfilesChips} for:item="chip">
+                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--profile" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                                <template lwc:if={rule.hasAllowedPermSets}>
+                                                    <div class="rule-card__chips-row">
+                                                        <span class="rule-card__chips-lbl">Perm Sets</span>
+                                                        <div class="rule-card__chips">
+                                                            <template for:each={rule.allowedPermSetsChips} for:item="chip">
+                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--permset" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                            </template>
+                                                        </div>
+                                                    </div>
+                                                </template>
+                                            </div>
+                                        </template>
+                                    </div>
+                                </template>
                             </template>
                         </div>
                     </template>
@@ -283,7 +384,7 @@
         <template lwc:elseif={hasError}></template>
         <template lwc:else>
             <div class="dw-empty-state">
-                <lightning-icon icon-name="utility:rules" size="large"></lightning-icon>
+                <span aria-hidden="true"><lightning-icon icon-name="utility:rules" size="large"></lightning-icon></span>
                 <p class="dw-empty-state__title">No Active Rules Configured</p>
                 <p class="dw-empty-state__body">Create compliance rule records to get started.</p>
                 <button class="dw-btn" aria-label="Open compliance rules list" onclick={navigateToComplianceRuleList}>

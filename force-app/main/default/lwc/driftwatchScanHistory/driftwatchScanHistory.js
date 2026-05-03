@@ -222,6 +222,21 @@ export default class DriftwatchScanHistory extends NavigationMixin(LightningElem
         return this.hasHistory && !this.hasFilteredScans && this.hasActiveFilters;
     }
 
+    get lastScanMeta() {
+        const history = this.scanHistory;
+        if (!history.length) return '';
+        const latest = history.reduce((a, b) =>
+            (a.Started_At__c || '') > (b.Started_At__c || '') ? a : b
+        );
+        if (!latest.Started_At__c) return '';
+        const d = new Date(latest.Started_At__c);
+        if (Number.isNaN(d.getTime())) return '';
+        return 'Last run: ' + d.toLocaleString(undefined, {
+            month: 'short', day: 'numeric', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+        });
+    }
+
     get filterSummaryText() {
         const n = this.sortedScans.length;
         const t = this.scanHistory.length;
@@ -254,12 +269,11 @@ export default class DriftwatchScanHistory extends NavigationMixin(LightningElem
     }
 
     handleViewViolations(event) {
-        const scanRecordId = event.currentTarget.dataset.scanId;
-        if (!scanRecordId) return;
-        this.dispatchEvent(new CustomEvent('scanselect', {
-            detail: { scanRunId: scanRecordId },
-            bubbles: true,
-            composed: true
-        }));
+        const recordId = event.currentTarget.dataset.scanId;
+        if (!recordId) return;
+        this[NavigationMixin.Navigate]({
+            type: 'standard__recordPage',
+            attributes: { recordId, actionName: 'view' }
+        });
     }
 }
