@@ -62,15 +62,21 @@
                         </div>
                     </template>
                 </div>
-            </div>
-
-            <div class="dw-summary-bar">
-                <template lwc:if={hasActiveFilters}>
-                    <span class="dw-filter-chip">
-                        Filters on
-                        <button type="button" class="dw-filter-chip__x" aria-label="Clear filters" onclick={handleClearFilters}>&times;</button>
-                    </span>
-                </template>
+                <div class="dw-stats-row">
+                    <div class="dw-summary-bar__item">
+                        <span class="dw-summary-bar__dot dw-summary-bar__dot--critical"></span>
+                        <span class="dw-summary-bar__count dw-summary-bar__count--critical">{scansWithCritical}</span>
+                        <span>With Critical</span>
+                    </div>
+                    <span class="dw-summary-bar__sep">&middot;</span>
+                    <div class="dw-summary-bar__item">
+                        <span class="dw-summary-bar__dot dw-summary-bar__dot--warning"></span>
+                        <span class="dw-summary-bar__count dw-summary-bar__count--warning">{scansWithWarning}</span>
+                        <span>With Warnings</span>
+                    </div>
+                    <span class="dw-summary-bar__sep">&middot;</span>
+                    <span>{sortedScans.length} scan(s) shown</span>
+                </div>
             </div>
         </template>
 

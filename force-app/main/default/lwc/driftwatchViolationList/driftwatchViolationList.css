@@ -73,17 +73,16 @@
 .dw-btn--sm    { height: 28px; font-size: 12px; padding: 0 13px; }
 
 /* ── Summary bar ─────────────────────────────────────────────── */
-.dw-summary-bar {
+.dw-stats-row {
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 11px 18px;
-    background: #fff;
-    border: 1.5px solid #e1e4e8;
-    border-radius: 10px;
-    margin-bottom: 14px;
+    padding-top: 12px;
+    margin-top: 12px;
+    border-top: 1px solid #e1e4e8;
     font-size: 12px;
-    box-shadow: 0 1px 4px rgba(0,0,0,.07), 0 4px 12px rgba(0,0,0,.05);
+    font-weight: 700;
+    color: #181818;
     flex-wrap: wrap;
 }
 .dw-summary-bar__item { display: flex; align-items: center; gap: 6px; font-weight: 700; }

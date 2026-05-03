@@ -1,7 +1,7 @@
 <template>
     <c-driftwatch-page-header icon-name="utility:error" label="Violations" meta={totalViolationsMeta} icon-color="#ba0517"></c-driftwatch-page-header>
 
-    <!-- Filters card -->
+    <!-- Filters + Stats card -->
     <div class="dw-card dw-filters-card">
         <div class="dw-filters-row">
             <div class="dw-field">
@@ -37,32 +37,24 @@
                 </div>
             </template>
         </div>
+        <template lwc:if={hasViolations}>
+            <div class="dw-stats-row">
+                <div class="dw-summary-bar__item">
+                    <span class="dw-summary-bar__dot dw-summary-bar__dot--critical"></span>
+                    <span class="dw-summary-bar__count dw-summary-bar__count--critical">{criticalCount}</span>
+                    <span>Critical</span>
+                </div>
+                <span class="dw-summary-bar__sep">&middot;</span>
+                <div class="dw-summary-bar__item">
+                    <span class="dw-summary-bar__dot dw-summary-bar__dot--warning"></span>
+                    <span class="dw-summary-bar__count dw-summary-bar__count--warning">{warningCount}</span>
+                    <span>Warning</span>
+                </div>
+                <span class="dw-summary-bar__sep">&middot;</span>
+                <span>{sortedViolations.length} total open</span>
+            </div>
+        </template>
     </div>
-
-    <!-- Summary Bar -->
-    <template lwc:if={hasViolations}>
-        <div class="dw-summary-bar">
-            <div class="dw-summary-bar__item">
-                <span class="dw-summary-bar__dot dw-summary-bar__dot--critical"></span>
-                <span class="dw-summary-bar__count dw-summary-bar__count--critical">{criticalCount}</span>
-                <span>Critical</span>
-            </div>
-            <span class="dw-summary-bar__sep">&middot;</span>
-            <div class="dw-summary-bar__item">
-                <span class="dw-summary-bar__dot dw-summary-bar__dot--warning"></span>
-                <span class="dw-summary-bar__count dw-summary-bar__count--warning">{warningCount}</span>
-                <span>Warning</span>
-            </div>
-            <span class="dw-summary-bar__sep">&middot;</span>
-            <span>{sortedViolations.length} total open</span>
-            <template lwc:if={severityFilter}>
-                <span class="dw-filter-chip">
-                    Filtered by: {severityFilter}
-                    <button class="dw-filter-chip__x" aria-label="Remove severity filter" onclick={handleClearFilters}>&times;</button>
-                </span>
-            </template>
-        </div>
-    </template>
 
     <!-- Loading -->
     <template lwc:if={isLoading}>

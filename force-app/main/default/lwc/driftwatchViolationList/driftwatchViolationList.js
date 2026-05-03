@@ -380,6 +380,8 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
     handleClearFilters() {
         this.severityFilter  = '';
         this.frameworkFilter = '';
+        const sev = this.template.querySelector('#vl-severity');
+        if (sev) sev.value = '';
     }
 
     handleUserChipClick(event) {

@@ -1,5 +1,6 @@
-import { LightningElement, wire, track } from 'lwc';
+import { LightningElement, wire, track, api } from 'lwc';
 import { NavigationMixin } from 'lightning/navigation';
+import { refreshApex } from '@salesforce/apex';
 import getScanHistory from '@salesforce/apex/DriftwatchLWCController.getScanHistory';
 
 function localDateKey(iso) {
@@ -222,6 +223,14 @@ export default class DriftwatchScanHistory extends NavigationMixin(LightningElem
         return this.hasHistory && !this.hasFilteredScans && this.hasActiveFilters;
     }
 
+    get scansWithCritical() {
+        return this.scanHistory.filter(s => Number(s.Critical_Violations__c || 0) > 0).length;
+    }
+
+    get scansWithWarning() {
+        return this.scanHistory.filter(s => Number(s.Warning_Violations__c || 0) > 0).length;
+    }
+
     get lastScanMeta() {
         const history = this.scanHistory;
         if (!history.length) return '';
@@ -237,15 +246,6 @@ export default class DriftwatchScanHistory extends NavigationMixin(LightningElem
         });
     }
 
-    get filterSummaryText() {
-        const n = this.sortedScans.length;
-        const t = this.scanHistory.length;
-        if (this.hasActiveFilters && t > 0) {
-            return `Showing ${n} of ${t} scan(s)`;
-        }
-        return `${n} scan(s)`;
-    }
-
     handleStatusChange(event)      { this.statusFilter = event.target.value; }
     handleTriggerChange(event)     { this.triggerFilter = event.target.value; }
     handleViolationsFilterChange(event) { this.violationsFilter = event.target.value; }
@@ -256,6 +256,10 @@ export default class DriftwatchScanHistory extends NavigationMixin(LightningElem
         this.statusFilter     = '';
         this.triggerFilter    = '';
         this.violationsFilter = '';
+        ['#sh-status', '#sh-trigger', '#sh-violations'].forEach(id => {
+            const el = this.template.querySelector(id);
+            if (el) el.value = '';
+        });
     }
 
     handleOpenScanRecord(event) {
@@ -275,5 +279,47 @@ export default class DriftwatchScanHistory extends NavigationMixin(LightningElem
             type: 'standard__recordPage',
             attributes: { recordId, actionName: 'view' }
         });
+    }
+
+    /**
+     * Public API method to refresh scan history data.
+     * Can be called by parent components or after CRUD operations.
+     */
+    @api
+    refreshScanHistory() {
+        return refreshApex(this.wiredHistoryResult);
+    }
+
+    /**
+     * Refresh data when component becomes visible (e.g., tab switch)
+     */
+    connectedCallback() {
+        // Set up visibility change listener to refresh when tab becomes active
+        this._visibilityHandler = () => {
+            if (!document.hidden) {
+                this.refreshScanHistory();
+            }
+        };
+        document.addEventListener('visibilitychange', this._visibilityHandler);
+
+        // Listen for scan created/updated events
+        this._scanCreatedHandler = this.handleScanCreated.bind(this);
+        this.template.addEventListener('scancreated', this._scanCreatedHandler);
+        window.addEventListener('scancreated', this._scanCreatedHandler);
+    }
+
+    disconnectedCallback() {
+        if (this._visibilityHandler) {
+            document.removeEventListener('visibilitychange', this._visibilityHandler);
+        }
+        if (this._scanCreatedHandler) {
+            this.template.removeEventListener('scancreated', this._scanCreatedHandler);
+            window.removeEventListener('scancreated', this._scanCreatedHandler);
+        }
+    }
+
+    handleScanCreated(event) {
+        // Refresh the scan history when a new scan is created
+        this.refreshScanHistory();
     }
 }

@@ -45,21 +45,27 @@
 }
 .dw-select:focus { outline: none; box-shadow: 0 0 0 3px rgba(1,118,211,.3); border-color: #0176d3; }
 
-.dw-summary-bar {
+.dw-stats-row {
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 11px 18px;
-    background: #fff;
-    border: 1.5px solid #e1e4e8;
-    border-radius: 10px;
-    margin-bottom: 14px;
+    padding-top: 12px;
+    margin-top: 12px;
+    border-top: 1px solid #e1e4e8;
     font-size: 12px;
-    box-shadow: 0 1px 4px rgba(0,0,0,.07), 0 4px 12px rgba(0,0,0,.05);
-    flex-wrap: wrap;
     font-weight: 700;
     color: #181818;
+    flex-wrap: wrap;
 }
+
+.dw-summary-bar__item { display: flex; align-items: center; gap: 6px; font-weight: 700; }
+.dw-summary-bar__dot { width: 8px; height: 8px; border-radius: 50%; }
+.dw-summary-bar__dot--critical { background: #ba0517; }
+.dw-summary-bar__dot--warning  { background: #dd7a01; }
+.dw-summary-bar__count { font-weight: 800; }
+.dw-summary-bar__count--critical { color: #ba0517; font-size: 15px; }
+.dw-summary-bar__count--warning  { color: #dd7a01; font-size: 15px; }
+.dw-summary-bar__sep { color: #c9cdd2; }
 
 .dw-filter-chip {
     display: inline-flex;
