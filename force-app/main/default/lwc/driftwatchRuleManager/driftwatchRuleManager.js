@@ -1,4 +1,5 @@
-import { LightningElement, track, wire } from 'lwc';
+import { LightningElement, track } from 'lwc';
+import { deleteRecord } from 'lightning/uiRecordApi';
 import { NavigationMixin } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getActiveRules from '@salesforce/apex/DriftwatchLWCController.getActiveRules';
@@ -31,23 +32,35 @@ function bypassSummary(blockedTotal, allowedTotal) {
 export default class DriftwatchRuleManager extends NavigationMixin(LightningElement) {
     @track showHelp = false;
     @track expandedRuleIds = {};
+    @track showNewRuleForm = false;
+    @track editingRuleId = null;
+    @track pendingDeleteRule = null;
+    @track rules = [];
+    @track isLoading = true;
+    @track _error = null;
 
-    wiredRulesResult;
-
-    @wire(getActiveRules)
-    wiredRules(result) {
-        this.wiredRulesResult = result;
+    connectedCallback() {
+        this._loadRules();
     }
 
-    get rules() {
-        return (this.wiredRulesResult && this.wiredRulesResult.data) || [];
+    _loadRules() {
+        this.isLoading = true;
+        this._error = null;
+        getActiveRules()
+            .then(data => {
+                this.rules = data;
+                this.isLoading = false;
+            })
+            .catch(error => {
+                this._error = error;
+                this.isLoading = false;
+            });
     }
 
-    get isLoading() { return !this.wiredRulesResult; }
-    get hasError()  { return !!(this.wiredRulesResult && this.wiredRulesResult.error); }
+    get hasError()  { return !!this._error; }
 
     get wireErrorMessage() {
-        const e = this.wiredRulesResult && this.wiredRulesResult.error;
+        const e = this._error;
         if (!e) return '';
         if (typeof e.body === 'string') return e.body;
         if (e.body && e.body.message != null) return String(e.body.message);
@@ -180,11 +193,65 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
             });
     }
 
+    get ruleModalTitle() {
+        return this.editingRuleId ? 'Edit Compliance Rule' : 'New Compliance Rule';
+    }
+
     handleAddNewRule() {
-        this[NavigationMixin.Navigate]({
-            type: 'standard__objectPage',
-            attributes: { objectApiName: 'Driftwatch_Compliance_Rule__c', actionName: 'new' }
-        });
+        this.editingRuleId = null;
+        this.showNewRuleForm = true;
+    }
+
+    handleEditRule(event) {
+        this.editingRuleId = event.currentTarget.dataset.recordId;
+        this.showNewRuleForm = true;
+    }
+
+    handleCancelNewRule() {
+        this.showNewRuleForm = false;
+        this.editingRuleId = null;
+    }
+
+    handleNewRuleSaved() {
+        this.showNewRuleForm = false;
+        this.editingRuleId = null;
+        this._loadRules();
+    }
+
+    handleFormError(event) {
+        this.dispatchEvent(new ShowToastEvent({
+            title: 'Error saving rule',
+            message: event.detail.detail || 'An unexpected error occurred.',
+            variant: 'error'
+        }));
+    }
+
+    handleDeleteRule(event) {
+        const recordId = event.currentTarget.dataset.recordId;
+        const ruleName = event.currentTarget.dataset.ruleName;
+        this.pendingDeleteRule = { Id: recordId, Name: ruleName };
+    }
+
+    handleCancelDelete() {
+        this.pendingDeleteRule = null;
+    }
+
+    handleConfirmDelete() {
+        const { Id, Name } = this.pendingDeleteRule;
+        this.pendingDeleteRule = null;
+        deleteRecord(Id)
+            .then(() => {
+                this.dispatchEvent(new ShowToastEvent({
+                    title: 'Deleted',
+                    message: `${Name} was deleted.`,
+                    variant: 'success'
+                }));
+                this._loadRules();
+            })
+            .catch(error => {
+                const msg = (error.body && error.body.message) ? error.body.message : 'Delete failed.';
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: msg, variant: 'error' }));
+            });
     }
 
     navigateToComplianceRuleList() {

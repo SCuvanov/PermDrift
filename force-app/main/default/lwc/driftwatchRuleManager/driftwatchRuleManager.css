@@ -55,6 +55,14 @@
     color: #5e6b7a;
 }
 .dw-btn--icon:hover { background: #f0f2f5; border-color: transparent; }
+.dw-btn--icon-danger { color: #ba0517; --slds-c-icon-color-foreground: #ba0517; --slds-c-icon-color-foreground-default: #ba0517; }
+.dw-btn--icon-danger:hover { background: #fdecea; border-color: transparent; }
+.dw-btn--danger {
+    background: #ba0517;
+    border-color: #ba0517;
+    color: #fff;
+}
+.dw-btn--danger:hover { background: #8e0311; border-color: #8e0311; }
 
 /* ── Help banner ─────────────────────────────────────────────── */
 .help-banner {
@@ -218,16 +226,36 @@
     justify-content: space-between;
     margin-bottom: 10px;
 }
-.rule-card__name {
-    font-size: 14px;
+.rule-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+.rule-card__name-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+.rule-card__rec-name {
+    font-size: 11px;
     font-weight: 700;
     color: #0176d3;
+    letter-spacing: .05em;
+    background: #e8f4fd;
+    border-radius: 4px;
+    padding: 1px 7px;
     text-decoration: none;
-    line-height: 1.3;
-    margin-bottom: 3px;
-    display: block;
+    flex-shrink: 0;
 }
-.rule-card__name:hover { text-decoration: underline; }
+.rule-card__rec-name:hover { text-decoration: underline; }
+.rule-card__display-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: #181818;
+    line-height: 1.3;
+}
 .rule-card__code {
     font-size: 11px;
     color: #5e6b7a;
@@ -380,6 +408,115 @@ a.rc-chip--permset:hover {
 }
 .sev-badge--critical { background: #fdecea; color: #ba0517; border: 1px solid #f7b9b6; }
 .sev-badge--warning  { background: #fff4e5; color: #dd7a01; border: 1px solid #fcd59a; }
+
+/* ── New rule overlay ────────────────────────────────────────── */
+.nr-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .4);
+    z-index: 8000;
+}
+.nr-panel {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 8001;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, .2);
+    width: min(680px, 92vw);
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.nr-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid #e1e4e8;
+    flex-shrink: 0;
+}
+.nr-panel__title {
+    font-size: 16px;
+    font-weight: 700;
+    color: #181818;
+}
+.nr-panel__body {
+    overflow-y: auto;
+    padding: 20px;
+    flex: 1;
+}
+
+/* ── Delete confirm dialog ───────────────────────────────────── */
+.del-confirm {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 8001;
+    background: #fff;
+    border-radius: 10px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, .2);
+    padding: 28px 32px;
+    width: min(420px, 90vw);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    text-align: center;
+}
+.del-confirm__icon {
+    --slds-c-icon-color-foreground: #dd7a01;
+}
+.del-confirm__msg {
+    font-size: 14px;
+    color: #181818;
+    margin: 0;
+    line-height: 1.5;
+}
+.del-confirm__actions {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+/* ── Form sections (new rule modal) ─────────────────────────── */
+.nr-section {
+    margin-bottom: 20px;
+}
+.nr-section:last-of-type {
+    margin-bottom: 0;
+}
+.nr-section__title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    color: #5e6b7a;
+    margin: 0 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e1e4e8;
+}
+.nr-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 20px;
+}
+.nr-col {
+    min-width: 0;
+}
+.nr-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+    padding-top: 16px;
+    margin-top: 20px;
+    border-top: 1px solid #e1e4e8;
+}
 
 /* ── Error / empty ───────────────────────────────────────────── */
 .dw-error-banner {

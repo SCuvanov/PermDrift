@@ -7,12 +7,120 @@
             <button class="dw-btn" aria-label="Open compliance rules list" onclick={navigateToComplianceRuleList}>
                 Compliance Rules
             </button>
-            <button class="dw-btn dw-btn--brand" aria-label="Create new compliance rule" onclick={handleAddNewRule}>
+<button class="dw-btn dw-btn--brand" aria-label="Create new compliance rule" onclick={handleAddNewRule}>
                 <lightning-icon icon-name="utility:add" size="x-small" variant="inverse"></lightning-icon>
                 New Rule
             </button>
         </div>
     </c-driftwatch-page-header>
+
+    <!-- New rule overlay -->
+    <template lwc:if={showNewRuleForm}>
+        <div class="nr-backdrop" onclick={handleCancelNewRule}></div>
+        <div class="nr-panel" role="dialog" aria-modal="true" aria-label="New Compliance Rule">
+            <div class="nr-panel__header">
+                <span class="nr-panel__title">{ruleModalTitle}</span>
+                <button class="dw-btn dw-btn--icon" aria-label="Close" onclick={handleCancelNewRule}>
+                    <lightning-icon icon-name="utility:close" size="x-small"></lightning-icon>
+                </button>
+            </div>
+            <div class="nr-panel__body">
+                <lightning-record-edit-form
+                    object-api-name="Driftwatch_Compliance_Rule__c"
+                    record-id={editingRuleId}
+                    onsuccess={handleNewRuleSaved}
+                    onerror={handleFormError}>
+
+                    <lightning-messages></lightning-messages>
+
+                    <!-- Section: Rule Identity -->
+                    <div class="nr-section">
+                        <h4 class="nr-section__title">Rule Identity</h4>
+                        <div class="nr-grid">
+                            <div class="nr-col">
+                                <lightning-input-field field-name="Rule_Display_Name__c"></lightning-input-field>
+                                <lightning-input-field field-name="Rule_Code__c"></lightning-input-field>
+                                <lightning-input-field field-name="Is_Active__c"></lightning-input-field>
+                            </div>
+                            <div class="nr-col">
+                                <lightning-input-field field-name="Framework__c"></lightning-input-field>
+                                <lightning-input-field field-name="Severity__c"></lightning-input-field>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Description -->
+                    <div class="nr-section">
+                        <h4 class="nr-section__title">Description</h4>
+                        <lightning-input-field field-name="Rule_Description__c"></lightning-input-field>
+                    </div>
+
+                    <!-- Section: Permission Scope -->
+                    <div class="nr-section">
+                        <h4 class="nr-section__title">Permission Scope</h4>
+                        <div class="nr-grid">
+                            <div class="nr-col">
+                                <lightning-input-field field-name="Forbidden_Permission__c"></lightning-input-field>
+                                <lightning-input-field field-name="Object_API_Name__c"></lightning-input-field>
+                            </div>
+                            <div class="nr-col">
+                                <lightning-input-field field-name="Field_API_Name__c"></lightning-input-field>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Exemptions -->
+                    <div class="nr-section">
+                        <h4 class="nr-section__title">Exemptions</h4>
+                        <div class="nr-grid">
+                            <div class="nr-col">
+                                <lightning-input-field field-name="Allowed_Users__c"></lightning-input-field>
+                                <lightning-input-field field-name="Allowed_Profiles__c"></lightning-input-field>
+                            </div>
+                            <div class="nr-col">
+                                <lightning-input-field field-name="Allowed_Permission_Sets__c"></lightning-input-field>
+                                <lightning-input-field field-name="Allowed_Roles__c"></lightning-input-field>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section: Enforcement Overrides -->
+                    <div class="nr-section">
+                        <h4 class="nr-section__title">Enforcement Overrides</h4>
+                        <div class="nr-grid">
+                            <div class="nr-col">
+                                <lightning-input-field field-name="Blocked_Users__c"></lightning-input-field>
+                                <lightning-input-field field-name="Blocked_Profiles__c"></lightning-input-field>
+                            </div>
+                            <div class="nr-col">
+                                <lightning-input-field field-name="Blocked_Permission_Sets__c"></lightning-input-field>
+                                <lightning-input-field field-name="Blocked_Roles__c"></lightning-input-field>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="nr-footer">
+                        <button type="button" class="dw-btn" onclick={handleCancelNewRule}>Cancel</button>
+                        <lightning-button type="submit" label="Save Rule" variant="brand"></lightning-button>
+                    </div>
+
+                </lightning-record-edit-form>
+            </div>
+        </div>
+    </template>
+
+    <!-- Delete confirmation overlay -->
+    <template lwc:if={pendingDeleteRule}>
+        <div class="nr-backdrop" onclick={handleCancelDelete}></div>
+        <div class="del-confirm" role="alertdialog" aria-modal="true" aria-label="Confirm delete">
+            <lightning-icon icon-name="utility:warning" size="small" class="del-confirm__icon"></lightning-icon>
+            <p class="del-confirm__msg">Delete <strong>{pendingDeleteRule.Name}</strong>? This cannot be undone.</p>
+            <div class="del-confirm__actions">
+                <button class="dw-btn" onclick={handleCancelDelete}>Cancel</button>
+                <button class="dw-btn dw-btn--danger" onclick={handleConfirmDelete}>Delete</button>
+            </div>
+        </div>
+    </template>
 
     <!-- Help banner -->
     <template lwc:if={showHelp}>
@@ -248,15 +356,25 @@
                         <div key={rule.Id} class="rule-card">
                             <div class="rule-card__top">
                                 <span class={rule.sevBadgeClass}>{rule.Severity__c}</span>
-                                <button class="dw-btn dw-btn--icon" aria-label="Copy rule code" data-rule-code={rule.Rule_Code__c} onclick={handleCopyRule}>
-                                    <lightning-icon icon-name="utility:copy" size="x-small"></lightning-icon>
-                                </button>
+                                <div class="rule-card__actions">
+                                    <button class="dw-btn dw-btn--icon" aria-label="Copy rule code" data-rule-code={rule.Rule_Code__c} onclick={handleCopyRule}>
+                                        <lightning-icon icon-name="utility:copy" size="x-small"></lightning-icon>
+                                    </button>
+                                    <button class="dw-btn dw-btn--icon" aria-label="Edit rule" data-record-id={rule.Id} onclick={handleEditRule}>
+                                        <lightning-icon icon-name="utility:edit" size="x-small"></lightning-icon>
+                                    </button>
+                                    <button class="dw-btn dw-btn--icon dw-btn--icon-danger" aria-label="Delete rule" data-record-id={rule.Id} data-rule-name={rule.Name} onclick={handleDeleteRule}>
+                                        <lightning-icon icon-name="utility:delete" size="x-small" class="icon-danger"></lightning-icon>
+                                    </button>
+                                </div>
                             </div>
-                            <a href="#"
-                               class="rule-card__name"
-                               data-record-id={rule.Id}
-                               onclick={handleOpenRule}>{rule.Rule_Display_Name__c}</a>
-                            <p class="rule-card__code">{rule.Rule_Code__c}</p>
+                            <div class="rule-card__name-row">
+                                <a href="#"
+                                   class="rule-card__rec-name"
+                                   data-record-id={rule.Id}
+                                   onclick={handleOpenRule}>{rule.Name}</a>
+                                <span class="rule-card__display-name">{rule.Rule_Display_Name__c}</span>
+                            </div>
                             <template lwc:if={rule.Rule_Description__c}>
                                 <p class="rule-card__desc">{rule.Rule_Description__c}</p>
                             </template>

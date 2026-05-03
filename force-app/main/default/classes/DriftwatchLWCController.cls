@@ -136,10 +136,10 @@ public with sharing class DriftwatchLWCController {
         return DriftwatchRuleEngine.runScan('Manual');
     }
 
-    @AuraEnabled(cacheable=true)
+    @AuraEnabled
     public static List<Driftwatch_Compliance_Rule__c> getActiveRules() {
         return [
-            SELECT Id, Rule_Code__c, Rule_Display_Name__c, Object_API_Name__c,
+            SELECT Id, Name, Rule_Code__c, Rule_Display_Name__c, Object_API_Name__c,
                    Field_API_Name__c, Forbidden_Permission__c,
                    Allowed_Permission_Sets__c, Allowed_Profiles__c,
                    Allowed_Roles__c, Allowed_Users__c,
