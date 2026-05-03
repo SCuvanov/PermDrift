@@ -39,41 +39,6 @@
     <description>Grants full access to Driftwatch objects and the ability to trigger scans, acknowledge violations, and manage compliance records. Assign to security or compliance administrators.</description>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Resolution_Notes__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Status__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Compliance_Scan_Run_Id__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Detected_At__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Driftwatch_Compliance_Scan__c.Status__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Driftwatch_Compliance_Scan__c.Total_Rules_Evaluated__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
-        <field>Driftwatch_Compliance_Scan__c.Triggered_By__c</field>
-        <readable>true</readable>
-    </fieldPermissions>
-    <fieldPermissions>
-        <editable>false</editable>
         <field>Driftwatch_Compliance_Rule__c.Blocked_Users__c</field>
         <readable>true</readable>
     </fieldPermissions>
