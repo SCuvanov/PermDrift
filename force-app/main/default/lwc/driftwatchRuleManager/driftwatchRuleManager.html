@@ -336,12 +336,12 @@
 
     <template lwc:elseif={hasRules}>
         <p class="rm-summary">
-            {totalRuleCount} active rule(s) across {frameworkCount} framework(s).
+            {activeRuleCount} active, {totalRuleCount} total rule(s) across {frameworkCount} framework(s).
         </p>
 
         <template for:each={rulesByFramework} for:item="group">
             <div key={group.framework} class="fw-section" data-fw={group.framework}>
-                <div class="fw-header" style={group.headerBorderStyle}>
+                <div class={group.headerAccentClass}>
                     <div class="fw-header__left">
                         <span class="fw-header__name">{group.framework}</span>
                         <template lwc:if={group.description}>
@@ -353,17 +353,21 @@
 
                 <div class="rules-grid">
                     <template for:each={group.rules} for:item="rule">
-                        <div key={rule.Id} class="rule-card">
+                        <div key={rule.Id} class={rule.cardClass}>
                             <div class="rule-card__top">
                                 <span class={rule.sevBadgeClass}>{rule.Severity__c}</span>
+                                <span class={rule.statusBadgeClass}>
+                                    <template lwc:if={rule.isActive}>Active</template>
+                                    <template lwc:else>Inactive</template>
+                                </span>
                                 <div class="rule-card__actions">
-                                    <button class="dw-btn dw-btn--icon" aria-label="Copy rule code" data-rule-code={rule.Rule_Code__c} onclick={handleCopyRule}>
+                                    <button class="dw-btn dw-btn--icon" aria-label="Clone rule" title="Clone" data-record-id={rule.Id} data-rule-name={rule.Rule_Display_Name__c} onclick={handleCloneRule}>
                                         <lightning-icon icon-name="utility:copy" size="x-small"></lightning-icon>
                                     </button>
-                                    <button class="dw-btn dw-btn--icon" aria-label="Edit rule" data-record-id={rule.Id} onclick={handleEditRule}>
+                                    <button class="dw-btn dw-btn--icon" aria-label="Edit rule" title="Edit" data-record-id={rule.Id} onclick={handleEditRule}>
                                         <lightning-icon icon-name="utility:edit" size="x-small"></lightning-icon>
                                     </button>
-                                    <button class="dw-btn dw-btn--icon dw-btn--icon-danger" aria-label="Delete rule" data-record-id={rule.Id} data-rule-name={rule.Name} onclick={handleDeleteRule}>
+                                    <button class="dw-btn dw-btn--icon dw-btn--icon-danger" aria-label="Delete rule" title="Delete" data-record-id={rule.Id} data-rule-name={rule.Name} onclick={handleDeleteRule}>
                                         <lightning-icon icon-name="utility:delete" size="x-small" class="icon-danger"></lightning-icon>
                                     </button>
                                 </div>

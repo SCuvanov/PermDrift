@@ -115,7 +115,7 @@ public with sharing class DriftwatchRuleEvaluator {
         }
 
         for (PermissionSetAssignment psa : [
-            SELECT PermissionSetId, Assignee.Username, Assignee.UserRole.Name
+            SELECT PermissionSetId, Assignee.Username, Assignee.Name, Assignee.Email, Assignee.UserRole.Name
             FROM PermissionSetAssignment
             WHERE PermissionSetId IN :psIds
             AND Assignee.IsActive = true
@@ -124,12 +124,16 @@ public with sharing class DriftwatchRuleEvaluator {
             hasAssignment.put(psId, true);
             String roleName = psa.Assignee.UserRole != null ? psa.Assignee.UserRole.Name : null;
             Boolean blockedAssignee = blockedUsers.contains(psa.Assignee.Username)
+                || blockedUsers.contains(psa.Assignee.Name)
+                || blockedUsers.contains(psa.Assignee.Email)
                 || (roleName != null && blockedRoles.contains(roleName));
             if (blockedAssignee) {
                 hasUncoveredUser.put(psId, true);
                 continue;
             }
             Boolean covered = allowedUsers.contains(psa.Assignee.Username)
+                || allowedUsers.contains(psa.Assignee.Name)
+                || allowedUsers.contains(psa.Assignee.Email)
                 || (roleName != null && allowedRoles.contains(roleName));
             if (!covered) {
                 hasUncoveredUser.put(psId, true);
@@ -164,8 +168,13 @@ public with sharing class DriftwatchRuleEvaluator {
             return linesByPs;
         }
 
+        // Blocklist-only mode: no allowed* lists set, but at least one blocked* list set.
+        // In this mode only the explicitly blocked users are impacted; all others are out of scope.
+        Boolean impactBlocklistOnly = allowedUsers.isEmpty() && allowedRoles.isEmpty()
+            && (!blockedUsers.isEmpty() || !blockedRoles.isEmpty());
+
         for (PermissionSetAssignment psa : [
-            SELECT PermissionSetId, Assignee.Username, Assignee.Name, Assignee.UserRole.Name
+            SELECT PermissionSetId, Assignee.Username, Assignee.Name, Assignee.Email, Assignee.UserRole.Name
             FROM PermissionSetAssignment
             WHERE PermissionSetId IN :psIds
             AND Assignee.IsActive = true
@@ -176,10 +185,15 @@ public with sharing class DriftwatchRuleEvaluator {
             }
             String roleName = psa.Assignee.UserRole != null ? psa.Assignee.UserRole.Name : null;
             Boolean blockedAssignee = blockedUsers.contains(psa.Assignee.Username)
+                || blockedUsers.contains(psa.Assignee.Name)
+                || blockedUsers.contains(psa.Assignee.Email)
                 || (roleName != null && blockedRoles.contains(roleName));
             Boolean exempt = allowedUsers.contains(psa.Assignee.Username)
+                || allowedUsers.contains(psa.Assignee.Name)
+                || allowedUsers.contains(psa.Assignee.Email)
                 || (roleName != null && allowedRoles.contains(roleName));
-            if (blockedAssignee || !exempt) {
+            Boolean shouldInclude = impactBlocklistOnly ? blockedAssignee : (blockedAssignee || !exempt);
+            if (shouldInclude) {
                 String nm = psa.Assignee.Name;
                 linesByPs.get(psId).add(nm + ' (' + psa.Assignee.Username + ')');
             }
@@ -256,6 +270,39 @@ public with sharing class DriftwatchRuleEvaluator {
             Compliance_Scan_Run_Id__c = runCorrelationId,
             Status__c = 'Open'
         );
+    }
+
+    /**
+     * Returns the set of PermissionSet IDs that have at least one active assignee
+     * matching a blocked username or blocked role name. Used to prevent allowed
+     * profiles/PSes from being silently skipped when a blocked user is assigned.
+     */
+    private static Set<Id> psIdsForBlockedAssignees(Set<String> blockedUsers, Set<String> blockedRoles) {
+        Set<Id> result = new Set<Id>();
+        if (blockedUsers.isEmpty() && blockedRoles.isEmpty()) return result;
+        List<PermissionSetAssignment> psas;
+        if (!blockedUsers.isEmpty() && !blockedRoles.isEmpty()) {
+            psas = [SELECT PermissionSetId FROM PermissionSetAssignment
+                    WHERE Assignee.IsActive = true
+                      AND (Assignee.Username IN :blockedUsers
+                           OR Assignee.Name IN :blockedUsers
+                           OR Assignee.Email IN :blockedUsers
+                           OR Assignee.UserRole.Name IN :blockedRoles)];
+        } else if (!blockedUsers.isEmpty()) {
+            psas = [SELECT PermissionSetId FROM PermissionSetAssignment
+                    WHERE Assignee.IsActive = true
+                      AND (Assignee.Username IN :blockedUsers
+                           OR Assignee.Name IN :blockedUsers
+                           OR Assignee.Email IN :blockedUsers)];
+        } else {
+            psas = [SELECT PermissionSetId FROM PermissionSetAssignment
+                    WHERE Assignee.IsActive = true
+                      AND Assignee.UserRole.Name IN :blockedRoles];
+        }
+        for (PermissionSetAssignment psa : psas) {
+            result.add(psa.PermissionSetId);
+        }
+        return result;
     }
 
     private static List<Driftwatch_Compliance_Violation__c> finalizePermissionSetViolations(
@@ -335,12 +382,24 @@ public with sharing class DriftwatchRuleEvaluator {
         Set<String> blockedProfiles = parseCSV(rule.Blocked_Profiles__c);
         Set<String> blockedRoles = parseCSV(rule.Blocked_Roles__c);
         Set<String> blockedUsers = parseCSV(rule.Blocked_Users__c);
+        // Blocklist-only mode: when no allowed* fields are populated but blocked* fields are,
+        // only principals explicitly targeted by blocked* lists should be flagged.
+        Boolean hasAnyAllowed = !allowedPS.isEmpty() || !allowedProfiles.isEmpty()
+            || !allowedRoles.isEmpty() || !allowedUsers.isEmpty();
+        Boolean hasAnyBlockedPrincipal = !blockedPS.isEmpty() || !blockedProfiles.isEmpty()
+            || !blockedRoles.isEmpty() || !blockedUsers.isEmpty();
+        Boolean blocklistOnlyMode = !hasAnyAllowed && hasAnyBlockedPrincipal;
         String fieldRef = rule.Object_API_Name__c + '.' + rule.Field_API_Name__c;
         String requested = permissionSoqlApiName(rule.Forbidden_Permission__c);
         String permField = canonicalFieldApi(ENTITY_FIELD_PERMISSIONS, requested);
         if (permField == null) {
             return skipUnavailablePermissionField(rule, 'FieldPermissions', requested);
         }
+
+        // Pre-fetch PS IDs that have a blocked user/role assigned so that an
+        // "allowed" profile or PS is not silently skipped when a blocked assignee
+        // is also present.
+        Set<Id> blockedAssigneePsIds = psIdsForBlockedAssignees(blockedUsers, blockedRoles);
 
         String soql =
             'SELECT ParentId, Parent.Name, Parent.IsOwnedByProfile, Parent.Profile.Name,' +
@@ -362,22 +421,29 @@ public with sharing class DriftwatchRuleEvaluator {
             if (parent == null)
                 continue;
 
+            Id psId = (Id) row.get('ParentId');
             if (parent.get('IsOwnedByProfile') == true) {
                 SObject profile = parent.getSObject('Profile');
                 String profileName = profile != null ? (String) profile.get('Name') : null;
                 Boolean blocked = profileName != null && blockedProfiles.contains(profileName);
-                if (!blocked && profileName != null && allowedProfiles.contains(profileName))
+                Boolean hasBlockedAssignee = blockedAssigneePsIds.contains(psId);
+                if (!blocked && !hasBlockedAssignee && profileName != null && allowedProfiles.contains(profileName))
+                    continue;
+                if (blocklistOnlyMode && !blocked && !hasBlockedAssignee)
                     continue;
                 violatingMetaByPsId.put(
-                    (Id) row.get('ParentId'),
+                    psId,
                     new ViolatingPrincipalMeta(profileName != null ? profileName : (String) parent.get('Name'), true)
                 );
             } else {
                 String psName = (String) parent.get('Name');
                 Boolean blocked = blockedPS.contains(psName);
-                if (!blocked && allowedPS.contains(psName))
+                Boolean hasBlockedAssignee = blockedAssigneePsIds.contains(psId);
+                if (!blocked && !hasBlockedAssignee && allowedPS.contains(psName))
                     continue;
-                violatingMetaByPsId.put((Id) row.get('ParentId'), new ViolatingPrincipalMeta(psName, false));
+                if (blocklistOnlyMode && !blocked && !hasBlockedAssignee)
+                    continue;
+                violatingMetaByPsId.put(psId, new ViolatingPrincipalMeta(psName, false));
             }
         }
 
@@ -407,11 +473,18 @@ public with sharing class DriftwatchRuleEvaluator {
         Set<String> blockedProfiles = parseCSV(rule.Blocked_Profiles__c);
         Set<String> blockedRoles = parseCSV(rule.Blocked_Roles__c);
         Set<String> blockedUsers = parseCSV(rule.Blocked_Users__c);
+        Boolean hasAnyAllowed = !allowedPS.isEmpty() || !allowedProfiles.isEmpty()
+            || !allowedRoles.isEmpty() || !allowedUsers.isEmpty();
+        Boolean hasAnyBlockedPrincipal = !blockedPS.isEmpty() || !blockedProfiles.isEmpty()
+            || !blockedRoles.isEmpty() || !blockedUsers.isEmpty();
+        Boolean blocklistOnlyMode = !hasAnyAllowed && hasAnyBlockedPrincipal;
         String requested = permissionSoqlApiName(rule.Forbidden_Permission__c);
         String permField = canonicalFieldApi(ENTITY_OBJECT_PERMISSIONS, requested);
         if (permField == null) {
             return skipUnavailablePermissionField(rule, 'ObjectPermissions', requested);
         }
+
+        Set<Id> blockedAssigneePsIds = psIdsForBlockedAssignees(blockedUsers, blockedRoles);
 
         String soql =
             'SELECT ParentId, Parent.Name, Parent.IsOwnedByProfile, Parent.Profile.Name,' +
@@ -430,22 +503,29 @@ public with sharing class DriftwatchRuleEvaluator {
             if (parent == null)
                 continue;
 
+            Id psId = (Id) row.get('ParentId');
             if (parent.get('IsOwnedByProfile') == true) {
                 SObject profile = parent.getSObject('Profile');
                 String profileName = profile != null ? (String) profile.get('Name') : null;
                 Boolean blocked = profileName != null && blockedProfiles.contains(profileName);
-                if (!blocked && profileName != null && allowedProfiles.contains(profileName))
+                Boolean hasBlockedAssignee = blockedAssigneePsIds.contains(psId);
+                if (!blocked && !hasBlockedAssignee && profileName != null && allowedProfiles.contains(profileName))
+                    continue;
+                if (blocklistOnlyMode && !blocked && !hasBlockedAssignee)
                     continue;
                 violatingMetaByPsId.put(
-                    (Id) row.get('ParentId'),
+                    psId,
                     new ViolatingPrincipalMeta(profileName != null ? profileName : (String) parent.get('Name'), true)
                 );
             } else {
                 String psName = (String) parent.get('Name');
                 Boolean blocked = blockedPS.contains(psName);
-                if (!blocked && allowedPS.contains(psName))
+                Boolean hasBlockedAssignee = blockedAssigneePsIds.contains(psId);
+                if (!blocked && !hasBlockedAssignee && allowedPS.contains(psName))
                     continue;
-                violatingMetaByPsId.put((Id) row.get('ParentId'), new ViolatingPrincipalMeta(psName, false));
+                if (blocklistOnlyMode && !blocked && !hasBlockedAssignee)
+                    continue;
+                violatingMetaByPsId.put(psId, new ViolatingPrincipalMeta(psName, false));
             }
         }
 
@@ -475,32 +555,46 @@ public with sharing class DriftwatchRuleEvaluator {
         Set<String> blockedProfiles = parseCSV(rule.Blocked_Profiles__c);
         Set<String> blockedRoles = parseCSV(rule.Blocked_Roles__c);
         Set<String> blockedUsers = parseCSV(rule.Blocked_Users__c);
+        Boolean hasAnyAllowed = !allowedPS.isEmpty() || !allowedProfiles.isEmpty()
+            || !allowedRoles.isEmpty() || !allowedUsers.isEmpty();
+        Boolean hasAnyBlockedPrincipal = !blockedPS.isEmpty() || !blockedProfiles.isEmpty()
+            || !blockedRoles.isEmpty() || !blockedUsers.isEmpty();
+        Boolean blocklistOnlyMode = !hasAnyAllowed && hasAnyBlockedPrincipal;
         String requested = permissionSoqlApiName(rule.Forbidden_Permission__c);
         String permField = canonicalFieldApi(ENTITY_PERMISSION_SET, requested);
         if (permField == null) {
             return skipUnavailablePermissionField(rule, 'PermissionSet', requested);
         }
 
+        Set<Id> blockedAssigneePsIds = psIdsForBlockedAssignees(blockedUsers, blockedRoles);
+
         String soql = 'SELECT Id, Name, IsOwnedByProfile, Profile.Name FROM PermissionSet WHERE ' + permField + ' = true';
 
         Map<Id, ViolatingPrincipalMeta> violatingMetaByPsId = new Map<Id, ViolatingPrincipalMeta>();
         for (SObject row : Database.query(soql)) {
+            Id psId = (Id) row.get('Id');
             if (row.get('IsOwnedByProfile') == true) {
                 SObject profile = row.getSObject('Profile');
                 String profileName = profile != null ? (String) profile.get('Name') : null;
                 Boolean blocked = profileName != null && blockedProfiles.contains(profileName);
-                if (!blocked && profileName != null && allowedProfiles.contains(profileName))
+                Boolean hasBlockedAssignee = blockedAssigneePsIds.contains(psId);
+                if (!blocked && !hasBlockedAssignee && profileName != null && allowedProfiles.contains(profileName))
+                    continue;
+                if (blocklistOnlyMode && !blocked && !hasBlockedAssignee)
                     continue;
                 violatingMetaByPsId.put(
-                    (Id) row.get('Id'),
+                    psId,
                     new ViolatingPrincipalMeta(profileName != null ? profileName : (String) row.get('Name'), true)
                 );
             } else {
                 String psName = (String) row.get('Name');
                 Boolean blocked = blockedPS.contains(psName);
-                if (!blocked && allowedPS.contains(psName))
+                Boolean hasBlockedAssignee = blockedAssigneePsIds.contains(psId);
+                if (!blocked && !hasBlockedAssignee && allowedPS.contains(psName))
                     continue;
-                violatingMetaByPsId.put((Id) row.get('Id'), new ViolatingPrincipalMeta(psName, false));
+                if (blocklistOnlyMode && !blocked && !hasBlockedAssignee)
+                    continue;
+                violatingMetaByPsId.put(psId, new ViolatingPrincipalMeta(psName, false));
             }
         }
 
@@ -530,12 +624,13 @@ public with sharing class DriftwatchRuleEvaluator {
         Integer threshold = Integer.valueOf(raw);
 
         List<AggregateResult> results = [
-            SELECT AssigneeId, Assignee.Name assigneeName, Assignee.Username assigneeUsername, COUNT(Id) cnt
+            SELECT AssigneeId, Assignee.Name assigneeName, Assignee.Username assigneeUsername,
+                   Assignee.Email assigneeEmail, COUNT(Id) cnt
             FROM PermissionSetAssignment
             WHERE
                 Assignee.IsActive = TRUE
                 AND PermissionSet.IsOwnedByProfile = FALSE
-            GROUP BY AssigneeId, Assignee.Name, Assignee.Username
+            GROUP BY AssigneeId, Assignee.Name, Assignee.Username, Assignee.Email
             HAVING COUNT(Id) > :threshold
         ];
 
@@ -543,11 +638,21 @@ public with sharing class DriftwatchRuleEvaluator {
         Set<String> allowedRoles = parseCSV(rule.Allowed_Roles__c);
         Set<String> blockedUsers = parseCSV(rule.Blocked_Users__c);
         Set<String> blockedRoles = parseCSV(rule.Blocked_Roles__c);
+        Boolean thresholdBlocklistOnly = allowedUsers.isEmpty() && allowedRoles.isEmpty()
+            && (!blockedUsers.isEmpty() || !blockedRoles.isEmpty());
 
         for (AggregateResult ar : results) {
             String userDispName = (String) ar.get('assigneeName');
             String assigneeUsername = (String) ar.get('assigneeUsername');
-            if (!blockedUsers.contains(assigneeUsername) && allowedUsers.contains(userDispName))
+            String assigneeEmail = (String) ar.get('assigneeEmail');
+            Boolean isBlocked = blockedUsers.contains(assigneeUsername)
+                || blockedUsers.contains(userDispName)
+                || blockedUsers.contains(assigneeEmail);
+            if (!isBlocked && (allowedUsers.contains(assigneeUsername)
+                    || allowedUsers.contains(userDispName)
+                    || allowedUsers.contains(assigneeEmail)))
+                continue;
+            if (thresholdBlocklistOnly && !isBlocked)
                 continue;
             Integer count = ((Decimal) ar.get('cnt')).intValue();
 

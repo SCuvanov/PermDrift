@@ -5,7 +5,13 @@
       "Bash(sf --version)",
       "Bash(sf org *)",
       "Bash(sf config *)",
-      "Bash(sf project *)"
+      "Bash(sf project *)",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); errors=d.get\\('result',{}\\).get\\('details',{}\\).get\\('componentFailures',[]\\); [print\\(e.get\\('componentType',''\\),e.get\\('fileName',''\\),e.get\\('lineNumber',''\\),'|',e.get\\('problem',''\\)\\) for e in errors]\")",
+      "Bash(sf apex *)",
+      "Bash(python -c ' *)",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\('Status:', d.get\\('status'\\)\\); r=d.get\\('result',{}\\); print\\('NumberTestsCompleted:', r.get\\('numberTestsCompleted'\\)\\); print\\('NumberTestErrors:', r.get\\('numberTestErrors'\\)\\); print\\('NumberComponentErrors:', r.get\\('numberComponentErrors'\\)\\); print\\('NumberComponentsDeployed:', r.get\\('numberComponentsDeployed'\\)\\); fails=r.get\\('details',{}\\).get\\('componentFailures',[]\\); [print\\('FAIL:', f['fileName'], '-', f['problem']\\) for f in fails if f.get\\('problemType'\\)=='Error']\")",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); r=d.get\\('result',{}\\); print\\('Status:', d.get\\('status'\\)\\); print\\('Components deployed:', r.get\\('numberComponentsDeployed'\\)\\); print\\('Errors:', r.get\\('numberComponentErrors'\\)\\); fails=r.get\\('details',{}\\).get\\('componentFailures',[]\\); [print\\('FAIL:', f['fileName'], '-', f['problem']\\) for f in fails if f.get\\('problemType'\\)=='Error']\")",
+      "Bash(python -c \"import sys,json; d=json.load\\(sys.stdin\\); r=d.get\\('result',{}\\); print\\('Status:', d.get\\('status'\\)\\); print\\('Deployed:', r.get\\('numberComponentsDeployed'\\)\\); print\\('Errors:', r.get\\('numberComponentErrors'\\)\\); [print\\('FAIL:', f['fileName'], '-', f['problem']\\) for f in r.get\\('details',{}\\).get\\('componentFailures',[]\\) if f.get\\('problemType'\\)=='Error']\")"
     ]
   }
 }

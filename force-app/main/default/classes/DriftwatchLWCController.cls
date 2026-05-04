@@ -136,6 +136,252 @@ public with sharing class DriftwatchLWCController {
         return DriftwatchRuleEngine.runScan('Manual');
     }
 
+    // ─── Feature 10: Rule Cloning ────────────────────────────────────────────
+
+    @AuraEnabled
+    public static Id cloneRule(String ruleId) {
+        Driftwatch_Compliance_Rule__c src = [
+            SELECT Rule_Display_Name__c, Rule_Code__c, Object_API_Name__c, Field_API_Name__c,
+                   Forbidden_Permission__c, Allowed_Permission_Sets__c, Allowed_Profiles__c,
+                   Allowed_Roles__c, Allowed_Users__c, Blocked_Permission_Sets__c,
+                   Blocked_Profiles__c, Blocked_Roles__c, Blocked_Users__c,
+                   Severity__c, Framework__c, Rule_Description__c, Is_Active__c
+            FROM Driftwatch_Compliance_Rule__c
+            WHERE Id = :ruleId
+            LIMIT 1
+        ];
+
+        Driftwatch_Compliance_Rule__c clone = new Driftwatch_Compliance_Rule__c(
+            Rule_Display_Name__c       = 'Copy of ' + src.Rule_Display_Name__c,
+            Rule_Code__c               = src.Rule_Code__c + '_COPY',
+            Object_API_Name__c         = src.Object_API_Name__c,
+            Field_API_Name__c          = src.Field_API_Name__c,
+            Forbidden_Permission__c    = src.Forbidden_Permission__c,
+            Allowed_Permission_Sets__c = src.Allowed_Permission_Sets__c,
+            Allowed_Profiles__c        = src.Allowed_Profiles__c,
+            Allowed_Roles__c           = src.Allowed_Roles__c,
+            Allowed_Users__c           = src.Allowed_Users__c,
+            Blocked_Permission_Sets__c = src.Blocked_Permission_Sets__c,
+            Blocked_Profiles__c        = src.Blocked_Profiles__c,
+            Blocked_Roles__c           = src.Blocked_Roles__c,
+            Blocked_Users__c           = src.Blocked_Users__c,
+            Severity__c                = src.Severity__c,
+            Framework__c               = src.Framework__c,
+            Rule_Description__c        = src.Rule_Description__c,
+            Is_Active__c               = false
+        );
+        insert clone;
+        return clone.Id;
+    }
+
+    // ─── Feature 9: Violation Snooze ─────────────────────────────────────────
+
+    @AuraEnabled
+    public static void snoozeViolation(String violationId, String snoozeUntilIso, String reason) {
+        Datetime snoozeUntil;
+        try {
+            snoozeUntil = (Datetime) JSON.deserialize('"' + snoozeUntilIso + '"', Datetime.class);
+        } catch (Exception e) {
+            throw new AuraHandledException('Invalid snooze date: ' + snoozeUntilIso);
+        }
+        if (snoozeUntil <= System.now()) {
+            throw new AuraHandledException('Snooze date must be in the future.');
+        }
+
+        Driftwatch_Compliance_Violation__c v = new Driftwatch_Compliance_Violation__c(
+            Id              = violationId,
+            Status__c       = 'Snoozed',
+            Snoozed_Until__c = snoozeUntil,
+            Snooze_Reason__c = reason
+        );
+        update v;
+    }
+
+    @AuraEnabled
+    public static Integer expireSnoozedViolations() {
+        return DriftwatchSnoozeExpirer.expireSnoozes();
+    }
+
+    // ─── Feature 1: Violation Remediation ────────────────────────────────────
+
+    @AuraEnabled
+    public static String remediateViolation(String violationId) {
+        Driftwatch_Compliance_Violation__c v = [
+            SELECT Id, Offending_Principal__c, Impacted_Users__c, Technical_Cause__c,
+                   Compliance_Rule__c, Compliance_Rule__r.Forbidden_Permission__c,
+                   Compliance_Rule__r.Auto_Remediate__c
+            FROM Driftwatch_Compliance_Violation__c
+            WHERE Id = :violationId
+            LIMIT 1
+        ];
+
+        String log = DriftwatchRemediationService.remediate(v);
+        Boolean success = log.startsWith('Revoked');
+
+        update new Driftwatch_Compliance_Violation__c(
+            Id                  = v.Id,
+            Remediation_Status__c = success ? 'Completed' : 'Failed',
+            Remediated_At__c    = System.now(),
+            Remediation_Log__c  = log,
+            Status__c           = success ? 'Auto-Remediated' : v.Status__c
+        );
+
+        return log;
+    }
+
+    // ─── Feature 6: CSV Export ────────────────────────────────────────────────
+
+    @AuraEnabled(cacheable=true)
+    public static String generateViolationsCSV(String scanRunId, String severity, String framework) {
+        List<Driftwatch_Compliance_Violation__c> violations = getViolations(scanRunId, severity, framework);
+
+        String csv = 'Violation Number,Rule Name,Severity,Framework,Offending Principal,' +
+                     'Impacted User Count,Object,Field,Detected At,Status,Technical Cause,Resolution Notes\n';
+
+        for (Driftwatch_Compliance_Violation__c v : violations) {
+            csv += csvCell(v.Name) + ',' +
+                   csvCell(v.Compliance_Rule_Name__c) + ',' +
+                   csvCell(v.Severity__c) + ',' +
+                   csvCell(v.Framework__c) + ',' +
+                   csvCell(v.Offending_Principal__c) + ',' +
+                   csvCell(v.Offending_User_Count__c != null ? String.valueOf(Integer.valueOf(v.Offending_User_Count__c)) : '') + ',' +
+                   csvCell(v.Object_API_Name__c) + ',' +
+                   csvCell(v.Field_API_Name__c) + ',' +
+                   csvCell(v.Detected_At__c != null ? String.valueOf(v.Detected_At__c) : '') + ',' +
+                   csvCell(v.Status__c) + ',' +
+                   csvCell(v.Technical_Cause__c) + ',' +
+                   csvCell(v.Resolution_Notes__c) + '\n';
+        }
+        return csv;
+    }
+
+    private static String csvCell(String val) {
+        if (val == null) return '""';
+        String escaped = val.replace('"', '""').replace('\n', ' ').replace('\r', '');
+        return '"' + escaped + '"';
+    }
+
+    // ─── Feature 7: User Risk Scores ─────────────────────────────────────────
+
+    public class UserRiskScore {
+        @AuraEnabled public String displayName { get; set; }
+        @AuraEnabled public String loginName { get; set; }
+        @AuraEnabled public Id userId { get; set; }
+        @AuraEnabled public Integer criticalCount { get; set; }
+        @AuraEnabled public Integer warningCount { get; set; }
+        @AuraEnabled public Integer totalCount { get; set; }
+        @AuraEnabled public Integer riskScore { get; set; }
+        @AuraEnabled public String riskLevel { get; set; }
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static List<UserRiskScore> getUserRiskScores() {
+        List<Driftwatch_Compliance_Violation__c> openViolations = [
+            SELECT Impacted_Users__c, Severity__c
+            FROM Driftwatch_Compliance_Violation__c
+            WHERE Status__c = 'Open'
+            LIMIT 2000
+        ];
+
+        Map<String, Integer> critByUser = new Map<String, Integer>();
+        Map<String, Integer> warnByUser = new Map<String, Integer>();
+
+        for (Driftwatch_Compliance_Violation__c v : openViolations) {
+            if (String.isBlank(v.Impacted_Users__c)) continue;
+            for (String entry : v.Impacted_Users__c.split(';')) {
+                String trimmed = entry.trim();
+                if (String.isBlank(trimmed)) continue;
+
+                Pattern p = Pattern.compile('\\(([^)]+)\\)\\s*$');
+                Matcher m = p.matcher(trimmed);
+                String key = m.find() ? m.group(1).trim() : trimmed;
+
+                if (v.Severity__c == 'Critical') {
+                    critByUser.put(key, (critByUser.containsKey(key) ? critByUser.get(key) : 0) + 1);
+                } else {
+                    warnByUser.put(key, (warnByUser.containsKey(key) ? warnByUser.get(key) : 0) + 1);
+                }
+            }
+        }
+
+        Set<String> allUsernames = new Set<String>();
+        allUsernames.addAll(critByUser.keySet());
+        allUsernames.addAll(warnByUser.keySet());
+
+        Map<String, String> usernameToName = new Map<String, String>();
+        Map<String, Id> usernameToId = new Map<String, Id>();
+        for (User u : [SELECT Id, Username, Name FROM User WHERE Username IN :allUsernames]) {
+            usernameToName.put(u.Username, u.Name);
+            usernameToId.put(u.Username, u.Id);
+        }
+
+        List<UserRiskScore> scores = new List<UserRiskScore>();
+        for (String uname : allUsernames) {
+            Integer crit  = critByUser.containsKey(uname) ? critByUser.get(uname) : 0;
+            Integer warn  = warnByUser.containsKey(uname) ? warnByUser.get(uname) : 0;
+            Integer score = crit * 10 + warn * 2;
+
+            UserRiskScore rs = new UserRiskScore();
+            rs.loginName    = uname;
+            rs.userId       = usernameToId.containsKey(uname) ? usernameToId.get(uname) : null;
+            rs.displayName  = usernameToName.containsKey(uname) ? usernameToName.get(uname) : uname;
+            rs.criticalCount = crit;
+            rs.warningCount  = warn;
+            rs.totalCount    = crit + warn;
+            rs.riskScore     = score;
+            rs.riskLevel     = score >= 30 ? 'High' : score >= 10 ? 'Medium' : 'Low';
+            scores.add(rs);
+        }
+
+        scores.sort(new RiskScoreComparator());
+        if (scores.size() > 20) {
+            List<UserRiskScore> trimmed = new List<UserRiskScore>();
+            for (Integer i = 0; i < 20; i++) {
+                trimmed.add(scores[i]);
+            }
+            return trimmed;
+        }
+        return scores;
+    }
+
+    private class RiskScoreComparator implements Comparator<UserRiskScore> {
+        public Integer compare(UserRiskScore a, UserRiskScore b) {
+            return b.riskScore - a.riskScore;
+        }
+    }
+
+    // ─── Feature 4: Baseline Snapshot ────────────────────────────────────────
+
+    @AuraEnabled
+    public static DriftwatchBaselineService.BaselineDTO createBaseline(String name, String description) {
+        return DriftwatchBaselineService.createBaseline(name, description);
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static List<DriftwatchBaselineService.BaselineDTO> getBaselines() {
+        return DriftwatchBaselineService.getBaselines();
+    }
+
+    @AuraEnabled(cacheable=true)
+    public static DriftwatchBaselineService.BaselineDiffResult compareWithBaseline(String baselineId) {
+        return DriftwatchBaselineService.compareWithBaseline(baselineId);
+    }
+
+    @AuraEnabled
+    public static void deleteBaseline(String baselineId) {
+        DriftwatchBaselineService.deleteBaseline(baselineId);
+    }
+
+    // ─── Feature 5: Permission Impact Simulation ──────────────────────────────
+
+    @AuraEnabled(cacheable=true)
+    public static List<DriftwatchImpactSimulator.SimulationResult> simulatePermissionSetAssignment(
+        String permissionSetName,
+        String username
+    ) {
+        return DriftwatchImpactSimulator.simulate(permissionSetName, username);
+    }
+
     @AuraEnabled
     public static List<Driftwatch_Compliance_Rule__c> getActiveRules() {
         return [
@@ -145,10 +391,9 @@ public with sharing class DriftwatchLWCController {
                    Allowed_Roles__c, Allowed_Users__c,
                    Blocked_Permission_Sets__c, Blocked_Profiles__c,
                    Blocked_Roles__c, Blocked_Users__c,
-                   Severity__c, Framework__c, Rule_Description__c
+                   Severity__c, Framework__c, Rule_Description__c, Is_Active__c
             FROM Driftwatch_Compliance_Rule__c
-            WHERE Is_Active__c = true
-            ORDER BY Framework__c, Severity__c, Rule_Display_Name__c
+            ORDER BY Framework__c, Is_Active__c DESC, Severity__c, Rule_Display_Name__c
         ];
     }
 

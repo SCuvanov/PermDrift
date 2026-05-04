@@ -7,6 +7,9 @@ import getViolations from '@salesforce/apex/DriftwatchLWCController.getViolation
 import getUserIdByUsername from '@salesforce/apex/DriftwatchLWCController.getUserIdByUsername';
 import lookupPrincipalId from '@salesforce/apex/DriftwatchLWCController.lookupPrincipalId';
 import acknowledgeViolation from '@salesforce/apex/DriftwatchLWCController.acknowledgeViolation';
+import snoozeViolation from '@salesforce/apex/DriftwatchLWCController.snoozeViolation';
+import remediateViolation from '@salesforce/apex/DriftwatchLWCController.remediateViolation';
+import generateViolationsCSV from '@salesforce/apex/DriftwatchLWCController.generateViolationsCSV';
 
 const WHY_MAX = 220;
 const CHIP_MAX = 4;
@@ -43,7 +46,6 @@ function makeUserChips(impactedField) {
     };
 }
 
-/** Username from evaluator format "Full Name (user@company.com)". */
 function usernameFromImpactedUserLabel(label) {
     const m = nz(label).match(/\(([^)]+)\)\s*$/);
     return m ? m[1].trim() : '';
@@ -60,18 +62,11 @@ function localDateKey(iso) {
 }
 
 function dateGroupLabel(dateKey) {
-    if (dateKey === '_nodate') {
-        return 'Detection date unknown';
-    }
+    if (dateKey === '_nodate') return 'Detection date unknown';
     const d = new Date(`${dateKey}T12:00:00`);
-    if (Number.isNaN(d.getTime())) {
-        return dateKey;
-    }
+    if (Number.isNaN(d.getTime())) return dateKey;
     return d.toLocaleDateString(undefined, {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric'
+        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
     });
 }
 
@@ -85,42 +80,43 @@ function enrichViolation(v) {
     const rawWhy     = nz(rule.Rule_Description__c);
 
     let scopePart = '';
-    if (obj && fld)      scopePart = `${obj}.${fld}`;
-    else if (obj)        scopePart = `${obj} (object)`;
-    else                 scopePart = 'Org-wide / system';
+    if (obj && fld)  scopePart = `${obj}.${fld}`;
+    else if (obj)    scopePart = `${obj} (object)`;
+    else             scopePart = 'Org-wide / system';
 
-    let causeLine = '';
+    let cardWhatLine = '';
     if (forbidden && forbidden.toUpperCase().startsWith('MAX_PERMISSION_SETS:')) {
         const cap = forbidden.slice('MAX_PERMISSION_SETS:'.length).trim() || '?';
         const uc  = userCount != null ? String(userCount) : '?';
-        causeLine = `${principal} exceeds limit (${cap} max custom PS / user) — ${uc} assignment(s) on this user.`;
-    } else if (forbidden && obj && fld) {
-        causeLine = `${forbidden} applies to ${scopePart}; granted via ${principal}.`;
-    } else if (forbidden && obj) {
-        causeLine = `${forbidden} on ${obj} (object-level); granted via ${principal}.`;
-    } else if (forbidden) {
-        causeLine = `${forbidden} enabled on ${principal}.`;
-    } else if (principal) {
-        causeLine = `Access policy violated on principal ${principal}.`;
+        cardWhatLine = `${principal} exceeds the limit of ${cap} permission set assignment(s) — currently has ${uc}.`;
+    } else if (forbidden && principal) {
+        cardWhatLine = `${forbidden} is enabled via ${principal}`;
+        if (obj && fld) {
+            cardWhatLine += ` for ${obj} and ${fld}`;
+        } else if (obj) {
+            cardWhatLine += ` for ${obj}`;
+        }
+        cardWhatLine += '.';
     } else {
-        causeLine = 'Compliance check produced this violation.';
+        cardWhatLine = principal
+            ? `Access policy violated on principal ${principal}.`
+            : 'Compliance check produced this violation.';
     }
 
-    const cardWhatLine = nz(v.Technical_Cause__c) || causeLine;
-
-    let ctxLine = '';
+    const cardScopeChips = [];
     if (forbidden && forbidden.toUpperCase().startsWith('MAX_PERMISSION_SETS:')) {
         const cap = forbidden.slice('MAX_PERMISSION_SETS:'.length).trim() || '?';
-        const uc  = userCount != null ? String(userCount) : '?';
-        ctxLine = `${uc} custom PS assignment(s); policy limits to ${cap} per user`;
-    } else if (forbidden && (obj || fld)) {
-        ctxLine = `${forbidden} · ${scopePart}`;
+        cardScopeChips.push({ key: 'perm', label: `Limit: ${cap} PS/user`, cssClass: 'vio-chip vio-chip--perm' });
     } else if (forbidden) {
-        ctxLine = `${forbidden} · Org-wide/system`;
-    } else if (obj || fld) {
-        ctxLine = scopePart;
-    } else {
-        ctxLine = principal ? principal : 'See summary';
+        cardScopeChips.push({ key: 'perm', label: forbidden, cssClass: 'vio-chip vio-chip--perm' });
+        if (obj && fld) {
+            cardScopeChips.push({ key: 'obj', label: obj,  cssClass: 'vio-chip vio-chip--scope' });
+            cardScopeChips.push({ key: 'fld', label: fld,  cssClass: 'vio-chip vio-chip--scope' });
+        } else if (obj) {
+            cardScopeChips.push({ key: 'obj', label: obj,  cssClass: 'vio-chip vio-chip--scope' });
+        } else {
+            cardScopeChips.push({ key: 'sys', label: 'System-wide', cssClass: 'vio-chip vio-chip--scope' });
+        }
     }
 
     let detectedDisplay = '';
@@ -139,28 +135,23 @@ function enrichViolation(v) {
         } catch { /* ignore */ }
     }
 
-    // User chips — from Impacted_Users__c (semicolon-delimited)
     const userChipResult  = makeUserChips(v.Impacted_Users__c);
-    const cardUserChipItems = userChipResult.chips.map((label, idx) => {
-        const userUsername = usernameFromImpactedUserLabel(label);
-        return {
-            key: `${v.Id}-uc-${idx}`,
-            label,
-            userUsername
-        };
-    });
+    const cardUserChipItems = userChipResult.chips.map((label, idx) => ({
+        key: `${v.Id}-uc-${idx}`,
+        label,
+        userUsername: usernameFromImpactedUserLabel(label)
+    }));
     const cardUserChipOverflow = userChipResult.overflow;
 
-    // Principal chips — from Offending_Principal__c (comma/semicolon/pipe-delimited)
-    const profileChipResult  = makeChips(principal);
-    
+    const profileChipResult = makeChips(principal);
     let cardPrincipalLabel = 'Offending Principal';
     let principalType = null;
-    
+
     const cardProfileChipItems = profileChipResult.chips.map((label, idx) => ({
         key: `${v.Id}-pc-${idx}`, label, principalType
     }));
     const cardProfileCount = profileChipResult.chips.length + profileChipResult.overflow || 1;
+
     if (forbidden.toUpperCase().startsWith('MAX_PERMISSION_SETS:')) {
         cardPrincipalLabel = 'Offending User';
     } else {
@@ -176,23 +167,50 @@ function enrichViolation(v) {
 
     const showUsersImpactedStat = userCount != null && nz(String(userCount)) !== '';
     const cardHasUsersRow  = showUsersImpactedStat || cardUserChipItems.length > 0 || cardUserChipOverflow > 0;
-    const cardHasProfileRow = cardProfileChipItems.length > 0 || Boolean(forbidden);
+    const cardHasProfileRow = cardProfileChipItems.length > 0;
 
-    const isAcknowledged = (nz(v.Status__c).toLowerCase() === 'acknowledged');
+    const status = nz(v.Status__c).toLowerCase();
+    const isAcknowledged    = status === 'acknowledged';
+    const isSnoozed         = status === 'snoozed';
+    const isAutoRemediated  = status === 'auto-remediated';
+
+    // Only PS-based violations can be auto-remediated
+    const canRemediate = !isAcknowledged && !isSnoozed && !isAutoRemediated &&
+        !forbidden.toUpperCase().startsWith('MAX_PERMISSION_SETS:') &&
+        nz(v.Technical_Cause__c).includes('via Permission Set:');
+
+    let snoozedUntilDisplay = '';
+    if (v.Snoozed_Until__c) {
+        try {
+            const d = new Date(v.Snoozed_Until__c);
+            if (!Number.isNaN(d.getTime())) {
+                snoozedUntilDisplay = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+            }
+        } catch { /* ignore */ }
+    }
 
     const isCritical = v.Severity__c === 'Critical';
     return {
         ...v,
         isCritical,
+        isAcknowledged,
+        isSnoozed,
+        isAutoRemediated,
+        canRemediate,
+        snoozedUntilDisplay,
         severityIconName:         isCritical ? 'utility:priority' : 'utility:warning',
         severityIconWrapperClass: isCritical
             ? 'vio-sev-icon-wrap vio-sev-icon-wrap--critical'
             : 'vio-sev-icon-wrap vio-sev-icon-wrap--warning',
         severityBarClass:  isCritical ? 'vio-card__bar vio-card__bar--critical' : 'vio-card__bar vio-card__bar--warning',
         severityLabelClass: isCritical ? 'vio-card__sev-label vio-card__sev-label--critical' : 'vio-card__sev-label vio-card__sev-label--warning',
-        cardClass:         isAcknowledged ? 'vio-card vio-card--acked' : 'vio-card',
+        cardClass: isAutoRemediated ? 'vio-card vio-card--remediated' :
+                   isSnoozed        ? 'vio-card vio-card--snoozed' :
+                   isAcknowledged   ? 'vio-card vio-card--acked' :
+                                      'vio-card',
         cardWhatLine,
-        cardViolationContext: ctxLine,
+        cardScopeChips,
+        hasScopeChips: cardScopeChips.length > 0,
         cardDetectedDisplay:  detectedDisplay,
         openForDays,
         cardHasRuleLink:      Boolean(v.Compliance_Rule__c),
@@ -205,12 +223,10 @@ function enrichViolation(v) {
         cardProfileCount,
         cardHasProfileRow,
         cardPrincipalLabel,
-        cardForbiddenPermission: forbidden,
         showUsersImpactedStat,
         cardUserCountDisplay: showUsersImpactedStat ? String(userCount) : '',
         cardWhyFull:  rawWhy || null,
-        cardWhyLine:  rawWhy ? truncate(rawWhy, WHY_MAX) : null,
-        isAcknowledged
+        cardWhyLine:  rawWhy ? truncate(rawWhy, WHY_MAX) : null
     };
 }
 
@@ -220,20 +236,33 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
     @track severityFilter   = '';
     @track frameworkFilter  = '';
     @track isModalOpen      = false;
+    @track isSnoozeModalOpen    = false;
+    @track isRemediateModalOpen = false;
     @track selectedViolation = null;
     @track acknowledgeNotes = '';
+    @track snoozeDate       = '';
+    @track snoozeReason     = '';
     @track isAcknowledging  = false;
+    @track isSnoozeSaving   = false;
+    @track isRemediating    = false;
+    @track isExporting      = false;
     @track sortedBy         = 'Detected_At__c';
     @track sortedDirection  = 'desc';
 
     wiredViolationsResult;
+    _pageRefFired = false;
 
-    /** Read severity pre-filter from page state (set by dashboard tile navigation). */
     @wire(CurrentPageReference)
     handlePageRef(pageRef) {
-        if (pageRef && pageRef.state && pageRef.state.c__severity) {
+        if (!pageRef) return;
+        if (pageRef.state && pageRef.state.c__severity) {
             this.severityFilter = pageRef.state.c__severity;
         }
+        if (!this._pageRefFired) {
+            this._pageRefFired = true;
+            return;
+        }
+        if (this.wiredViolationsResult) refreshApex(this.wiredViolationsResult);
     }
 
     get normalizedScanRunId() {
@@ -306,13 +335,8 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         return n ? `${n} open violation${n !== 1 ? 's' : ''}` : '';
     }
 
-    get criticalCount() {
-        return this.violations.filter(v => v.Severity__c === 'Critical').length;
-    }
-
-    get warningCount() {
-        return this.violations.filter(v => v.Severity__c === 'Warning').length;
-    }
+    get criticalCount() { return this.violations.filter(v => v.Severity__c === 'Critical').length; }
+    get warningCount()  { return this.violations.filter(v => v.Severity__c === 'Warning').length; }
 
     get isLoading() {
         const r = this.wiredViolationsResult;
@@ -321,7 +345,7 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         return r.data === undefined;
     }
 
-    get hasError()  { return !!(this.wiredViolationsResult && this.wiredViolationsResult.error); }
+    get hasError()      { return !!(this.wiredViolationsResult && this.wiredViolationsResult.error); }
     get hasViolations() { return this.violations.length > 0; }
 
     get wireErrorMessage() {
@@ -353,14 +377,14 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
     get sortFieldOptions() {
         const active = this.sortedBy;
         return [
-            { label: 'Detected At',         value: 'Detected_At__c',         selected: active === 'Detected_At__c' },
-            { label: 'Rule Name',            value: 'Compliance_Rule_Name__c',            selected: active === 'Compliance_Rule_Name__c' },
-            { label: 'Violation Number',     value: 'Name',                   selected: active === 'Name' },
-            { label: 'Severity',             value: 'Severity__c',            selected: active === 'Severity__c' },
-            { label: 'Framework',            value: 'Framework__c',           selected: active === 'Framework__c' },
-            { label: 'Offending Principal',  value: 'Offending_Principal__c', selected: active === 'Offending_Principal__c' },
-            { label: 'Affected Users',       value: 'Offending_User_Count__c',selected: active === 'Offending_User_Count__c' },
-            { label: 'Status',               value: 'Status__c',              selected: active === 'Status__c' }
+            { label: 'Detected At',         value: 'Detected_At__c',          selected: active === 'Detected_At__c' },
+            { label: 'Rule Name',            value: 'Compliance_Rule_Name__c', selected: active === 'Compliance_Rule_Name__c' },
+            { label: 'Violation Number',     value: 'Name',                    selected: active === 'Name' },
+            { label: 'Severity',             value: 'Severity__c',             selected: active === 'Severity__c' },
+            { label: 'Framework',            value: 'Framework__c',            selected: active === 'Framework__c' },
+            { label: 'Offending Principal',  value: 'Offending_Principal__c',  selected: active === 'Offending_Principal__c' },
+            { label: 'Affected Users',       value: 'Offending_User_Count__c', selected: active === 'Offending_User_Count__c' },
+            { label: 'Status',               value: 'Status__c',               selected: active === 'Status__c' }
         ];
     }
 
@@ -370,6 +394,12 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
             { label: 'Ascending',  value: 'asc',  selected: active === 'asc' },
             { label: 'Descending', value: 'desc', selected: active === 'desc' }
         ];
+    }
+
+    get snoozeMinDate() {
+        const d = new Date();
+        d.setDate(d.getDate() + 1);
+        return d.toISOString().split('T')[0];
     }
 
     handleSeverityChange(event)       { this.severityFilter  = event.target.value; }
@@ -384,6 +414,8 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         if (sev) sev.value = '';
     }
 
+    // ─── User / Principal navigation ─────────────────────────────────────────
+
     handleUserChipClick(event) {
         event.preventDefault();
         event.stopPropagation();
@@ -392,25 +424,13 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         getUserIdByUsername({ username })
             .then((userId) => {
                 if (!userId) {
-                    this.dispatchEvent(new ShowToastEvent({
-                        title: 'User not found',
-                        message: 'Could not open a user record for this login.',
-                        variant: 'warning'
-                    }));
+                    this.dispatchEvent(new ShowToastEvent({ title: 'User not found', message: 'Could not open a user record for this login.', variant: 'warning' }));
                     return;
                 }
-                this[NavigationMixin.Navigate]({
-                    type: 'standard__recordPage',
-                    attributes: { recordId: userId, actionName: 'view' }
-                });
+                this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId: userId, actionName: 'view' } });
             })
             .catch((error) => {
-                const msg = (error.body && error.body.message) ? error.body.message : 'Unable to look up user.';
-                this.dispatchEvent(new ShowToastEvent({
-                    title: 'Error',
-                    message: msg,
-                    variant: 'error'
-                }));
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: (error.body && error.body.message) ? error.body.message : 'Unable to look up user.', variant: 'error' }));
             });
     }
 
@@ -423,21 +443,13 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         lookupPrincipalId({ principalType: type, name })
             .then((recordId) => {
                 if (!recordId) {
-                    this.dispatchEvent(new ShowToastEvent({
-                        title: 'Record not found',
-                        message: `Could not find a ${type} record for "${name}".`,
-                        variant: 'warning'
-                    }));
+                    this.dispatchEvent(new ShowToastEvent({ title: 'Record not found', message: `Could not find a ${type} record for "${name}".`, variant: 'warning' }));
                     return;
                 }
-                this[NavigationMixin.Navigate]({
-                    type: 'standard__recordPage',
-                    attributes: { recordId, actionName: 'view' }
-                });
+                this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId, actionName: 'view' } });
             })
             .catch((error) => {
-                const msg = (error.body && error.body.message) ? error.body.message : 'Unable to look up record.';
-                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: msg, variant: 'error' }));
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: (error.body && error.body.message) ? error.body.message : 'Unable to look up record.', variant: 'error' }));
             });
     }
 
@@ -445,10 +457,7 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         event.preventDefault();
         const recordId = event.currentTarget.dataset.recordId;
         if (!recordId) return;
-        this[NavigationMixin.Navigate]({
-            type: 'standard__recordPage',
-            attributes: { recordId, actionName: 'view' }
-        });
+        this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId, actionName: 'view' } });
     }
 
     handleOpenComplianceRule(event) {
@@ -456,11 +465,10 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         event.stopPropagation();
         const ruleId = event.currentTarget.dataset.ruleId;
         if (!ruleId) return;
-        this[NavigationMixin.Navigate]({
-            type: 'standard__recordPage',
-            attributes: { recordId: ruleId, actionName: 'view' }
-        });
+        this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId: ruleId, actionName: 'view' } });
     }
+
+    // ─── Acknowledge ──────────────────────────────────────────────────────────
 
     handleAcknowledgeClick(event) {
         const id  = event.currentTarget.dataset.violationId;
@@ -479,22 +487,103 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         this.isAcknowledging = true;
         acknowledgeViolation({ violationId: this.selectedViolation.Id, notes: this.acknowledgeNotes })
             .then(() => {
-                this.dispatchEvent(new ShowToastEvent({
-                    title: 'Violation acknowledged',
-                    message: `${this.selectedViolation.Name} acknowledged.`,
-                    variant: 'success'
-                }));
+                this.dispatchEvent(new ShowToastEvent({ title: 'Violation acknowledged', message: `${this.selectedViolation.Name} acknowledged.`, variant: 'success' }));
                 this.handleModalClose();
                 refreshApex(this.wiredViolationsResult);
                 this.dispatchEvent(new CustomEvent('violationupdated'));
             })
             .catch((error) => {
-                this.dispatchEvent(new ShowToastEvent({
-                    title: 'Error',
-                    message: error.body ? error.body.message : 'Failed to acknowledge violation.',
-                    variant: 'error'
-                }));
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: error.body ? error.body.message : 'Failed to acknowledge violation.', variant: 'error' }));
             })
             .finally(() => { this.isAcknowledging = false; });
+    }
+
+    // ─── Feature 9: Snooze ────────────────────────────────────────────────────
+
+    handleSnoozeClick(event) {
+        const id  = event.currentTarget.dataset.violationId;
+        const row = this.violations.find(v => v.Id === id);
+        if (!row) return;
+        this.selectedViolation  = row;
+        this.snoozeDate         = '';
+        this.snoozeReason       = '';
+        this.isSnoozeModalOpen  = true;
+    }
+
+    handleSnoozeModalClose() { this.isSnoozeModalOpen = false; this.selectedViolation = null; this.snoozeDate = ''; this.snoozeReason = ''; }
+    handleSnoozeDateChange(event)   { this.snoozeDate   = event.target.value; }
+    handleSnoozeReasonChange(event) { this.snoozeReason = event.target.value; }
+
+    handleSnoozeConfirm() {
+        if (!this.snoozeDate) {
+            this.dispatchEvent(new ShowToastEvent({ title: 'Date required', message: 'Please select a snooze expiry date.', variant: 'warning' }));
+            return;
+        }
+        this.isSnoozeSaving = true;
+        const snoozeUntilIso = this.snoozeDate + 'T23:59:59.000Z';
+        snoozeViolation({ violationId: this.selectedViolation.Id, snoozeUntilIso, reason: this.snoozeReason })
+            .then(() => {
+                this.dispatchEvent(new ShowToastEvent({ title: 'Violation snoozed', message: `${this.selectedViolation.Name} snoozed until ${this.snoozeDate}.`, variant: 'success' }));
+                this.handleSnoozeModalClose();
+                refreshApex(this.wiredViolationsResult);
+                this.dispatchEvent(new CustomEvent('violationupdated'));
+            })
+            .catch((error) => {
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: error.body ? error.body.message : 'Failed to snooze violation.', variant: 'error' }));
+            })
+            .finally(() => { this.isSnoozeSaving = false; });
+    }
+
+    // ─── Feature 1: Remediate ─────────────────────────────────────────────────
+
+    handleRemediateClick(event) {
+        const id  = event.currentTarget.dataset.violationId;
+        const row = this.violations.find(v => v.Id === id);
+        if (!row) return;
+        this.selectedViolation    = row;
+        this.isRemediateModalOpen = true;
+    }
+
+    handleRemediateModalClose() { this.isRemediateModalOpen = false; this.selectedViolation = null; }
+
+    handleRemediateConfirm() {
+        this.isRemediating = true;
+        remediateViolation({ violationId: this.selectedViolation.Id })
+            .then((log) => {
+                const success = log && log.startsWith('Revoked');
+                this.dispatchEvent(new ShowToastEvent({
+                    title: success ? 'Remediation complete' : 'Remediation issue',
+                    message: log || 'Remediation attempted.',
+                    variant: success ? 'success' : 'warning'
+                }));
+                this.handleRemediateModalClose();
+                refreshApex(this.wiredViolationsResult);
+                this.dispatchEvent(new CustomEvent('violationupdated'));
+            })
+            .catch((error) => {
+                this.dispatchEvent(new ShowToastEvent({ title: 'Remediation failed', message: error.body ? error.body.message : 'An error occurred.', variant: 'error' }));
+            })
+            .finally(() => { this.isRemediating = false; });
+    }
+
+    // ─── Feature 6: CSV Export ────────────────────────────────────────────────
+
+    handleExportCSV() {
+        this.isExporting = true;
+        generateViolationsCSV({
+            scanRunId: this.normalizedScanRunId,
+            severity:  this.severityFilter,
+            framework: this.frameworkFilter
+        })
+            .then((csv) => {
+                const a = this.template.querySelector('.vl-csv-anchor');
+                a.setAttribute('href', 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv));
+                a.setAttribute('download', `driftwatch-violations-${new Date().toISOString().slice(0, 10)}.csv`);
+                a.click();
+            })
+            .catch((error) => {
+                this.dispatchEvent(new ShowToastEvent({ title: 'Export failed', message: error.body ? error.body.message : 'Failed to generate CSV.', variant: 'error' }));
+            })
+            .finally(() => { this.isExporting = false; });
     }
 }

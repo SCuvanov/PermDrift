@@ -185,8 +185,15 @@
     align-items: center;
     justify-content: space-between;
     margin-bottom: 12px;
-    /* border-left applied inline per framework color */
+    border-left: 4px solid var(--fw-accent, #5e6b7a);
+    padding: 6px 0 6px 14px;
 }
+.fw-accent-internal { --fw-accent: #0176d3; }
+.fw-accent-soc2     { --fw-accent: #7526e3; }
+.fw-accent-cis      { --fw-accent: #dd7a01; }
+.fw-accent-nist     { --fw-accent: #2e844a; }
+.fw-accent-iso27001 { --fw-accent: #ba0517; }
+.fw-accent-default { --fw-accent: #5e6b7a; }
 .fw-header__left {
     display: flex;
     align-items: baseline;
@@ -408,6 +415,20 @@ a.rc-chip--permset:hover {
 }
 .sev-badge--critical { background: #fdecea; color: #ba0517; border: 1px solid #f7b9b6; }
 .sev-badge--warning  { background: #fff4e5; color: #dd7a01; border: 1px solid #fcd59a; }
+
+.rule-status-badge {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    border-radius: 6px;
+    padding: 2px 8px;
+    display: inline-block;
+}
+.rule-status-badge--active   { background: #e9f5ee; color: #2e844a; border: 1px solid #a9d6b5; }
+.rule-status-badge--inactive { background: #f0f2f5; color: #5e6b7a; border: 1px solid #c9cdd2; }
+
+.rule-card--inactive { opacity: .72; }
 
 /* ── New rule overlay ────────────────────────────────────────── */
 .nr-backdrop {

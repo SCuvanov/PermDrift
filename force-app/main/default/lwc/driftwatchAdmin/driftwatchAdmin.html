@@ -49,6 +49,77 @@
                 </div>
             </div>
 
+            <!-- Feature 3: Slack / Jira Webhook Notifications -->
+            <div class="admin-section">
+                <div class="admin-section__header">
+                    <div class="admin-section__icon">
+                        <lightning-icon icon-name="utility:connected_apps" size="small"></lightning-icon>
+                    </div>
+                    <span class="admin-section__title">Webhook Notifications</span>
+                </div>
+                <div class="admin-section__body">
+                    <p class="admin-hint">
+                        Webhooks fire after every scan that produces at least one violation.
+                        Slack posts a message; Jira creates a Bug ticket for critical violations only.
+                        Jira requires a Named Credential or base64-encoded token (email:token) in the token field.
+                    </p>
+
+                    <p class="dw-form-label" style="margin-bottom:8px;">Slack</p>
+                    <div class="admin-form-row">
+                        <label class="dw-form-label" for="slack-url">Incoming Webhook URL</label>
+                        <input id="slack-url"
+                               type="url"
+                               class="admin-input"
+                               value={slackWebhookUrl}
+                               placeholder="https://hooks.slack.com/services/..."
+                               aria-label="Slack incoming webhook URL"
+                               onchange={handleSlackUrlChange} />
+                    </div>
+
+                    <hr class="admin-divider" />
+                    <p class="dw-form-label" style="margin-bottom:8px;">Jira</p>
+                    <div class="admin-row-2">
+                        <div class="admin-form-row">
+                            <label class="dw-form-label" for="jira-url">Jira API Base URL</label>
+                            <input id="jira-url"
+                                   type="url"
+                                   class="admin-input"
+                                   value={jiraApiUrl}
+                                   placeholder="https://yourorg.atlassian.net"
+                                   aria-label="Jira API base URL"
+                                   onchange={handleJiraUrlChange} />
+                        </div>
+                        <div class="admin-form-row">
+                            <label class="dw-form-label" for="jira-key">Project Key</label>
+                            <input id="jira-key"
+                                   type="text"
+                                   class="admin-input"
+                                   value={jiraProjectKey}
+                                   placeholder="SEC"
+                                   aria-label="Jira project key"
+                                   onchange={handleJiraKeyChange} />
+                        </div>
+                    </div>
+                    <div class="admin-form-row">
+                        <label class="dw-form-label" for="jira-token">API Token (base64 email:token)</label>
+                        <input id="jira-token"
+                               type="password"
+                               class="admin-input"
+                               placeholder="Leave blank to keep existing token"
+                               aria-label="Jira API token"
+                               onchange={handleJiraTokenChange} />
+                    </div>
+                    <div class="admin-form-row">
+                        <button class="dw-btn dw-btn--brand"
+                                aria-label="Save webhook settings"
+                                onclick={handleSaveWebhooks}
+                                disabled={savingWebhooks}>
+                            Save Webhook Settings
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Scheduled Scans -->
             <div class="admin-section">
                 <div class="admin-section__header">
@@ -153,6 +224,59 @@
                             Clear Schedule
                         </button>
                     </div>
+                </div>
+            </div>
+
+            <!-- Feature 8: Scheduled Scan Calendar -->
+            <div class="admin-section admin-section--full">
+                <div class="admin-section__header">
+                    <div class="admin-section__icon">
+                        <lightning-icon icon-name="utility:event" size="small"></lightning-icon>
+                    </div>
+                    <span class="admin-section__title">Scan Schedule Calendar</span>
+                </div>
+                <div class="admin-section__body">
+                    <template lwc:if={hasScheduledJobs}>
+                        <!-- Job list -->
+                        <div class="cal-job-list">
+                            <template for:each={enrichedScheduledJobs} for:item="job">
+                                <div key={job.jobName} class="cal-job-row">
+                                    <span class="cal-job-name">{job.jobName}</span>
+                                    <span class={job.stateClass}>{job.state}</span>
+                                    <span class="cal-job-cron"><code>{job.cronExpression}</code></span>
+                                    <span class="cal-job-next">Next: {job.nextFireDisplay}</span>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- 5-week mini calendar -->
+                        <div class="cal-grid">
+                            <div class="cal-header">
+                                <template for:each={calendarDayHeaders} for:item="h">
+                                    <span key={h.key} class="cal-header-cell">{h.label}</span>
+                                </template>
+                            </div>
+                            <template for:each={calendarWeeks} for:item="week">
+                                <div key={week.key} class="cal-week">
+                                    <template for:each={week.days} for:item="day">
+                                        <div key={day.key} class={day.cellClass} title={day.key}>
+                                            <span class="cal-day__num">{day.label}</span>
+                                            <template lwc:if={day.hasFire}>
+                                                <span class="cal-day__dot" title="Scheduled scan"></span>
+                                            </template>
+                                        </div>
+                                    </template>
+                                </div>
+                            </template>
+                        </div>
+                        <div class="cal-legend">
+                            <span class="cal-legend__item cal-legend__item--fire">Scheduled scan</span>
+                            <span class="cal-legend__item cal-legend__item--today">Today</span>
+                        </div>
+                    </template>
+                    <template lwc:else>
+                        <p class="admin-hint">No Driftwatch scheduled jobs found. Set up a scan schedule above.</p>
+                    </template>
                 </div>
             </div>
 

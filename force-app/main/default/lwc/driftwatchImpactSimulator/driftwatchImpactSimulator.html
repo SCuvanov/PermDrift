@@ -1,0 +1,163 @@
+<template>
+    <c-driftwatch-page-header icon-name="utility:preview" label="Impact Simulator" icon-color="#7526e3"></c-driftwatch-page-header>
+
+    <div class="dw-page">
+
+        <!-- Input card -->
+        <div class="dw-card sim-input-card">
+            <div class="dw-card__header">
+                <span class="dw-card__title">Simulate Permission Set Assignment</span>
+            </div>
+            <div class="sim-input-body">
+                <p class="sim-hint">
+                    Enter a Permission Set API Name and a User Username (login) to preview which
+                    compliance rules would be violated if that assignment were made today.
+                    No data is written.
+                </p>
+                <div class="sim-input-row">
+                    <div class="sim-field">
+                        <label class="sim-label" for="sim-ps">Permission Set API Name</label>
+                        <input id="sim-ps"
+                               type="text"
+                               class="sim-input"
+                               value={permissionSetName}
+                               placeholder="e.g. Manage_Sensitive_Data"
+                               aria-label="Permission set API name"
+                               onchange={handlePsChange} />
+                    </div>
+                    <div class="sim-field">
+                        <label class="sim-label" for="sim-user">User Username</label>
+                        <input id="sim-user"
+                               type="text"
+                               class="sim-input"
+                               value={username}
+                               placeholder="e.g. jsmith@yourorg.com"
+                               aria-label="User username"
+                               onchange={handleUserChange} />
+                    </div>
+                    <div class="sim-field sim-field--action">
+                        <span class="sim-label sim-label--spacer" aria-hidden="true">&nbsp;</span>
+                        <button class="dw-btn dw-btn--brand"
+                                aria-label="Run impact simulation"
+                                onclick={handleSimulate}
+                                disabled={isSimulating}>
+                            <lightning-icon icon-name="utility:preview" size="x-small" variant="inverse"></lightning-icon>
+                            Simulate
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <template lwc:if={isSimulating}>
+            <lightning-spinner alternative-text="Simulating..." size="medium"></lightning-spinner>
+        </template>
+
+        <!-- Results -->
+        <template lwc:if={hasResults}>
+            <div class="dw-card">
+                <div class="dw-card__header">
+                    <span class="dw-card__title">Simulation Results</span>
+                    <div class="sim-result-meta">
+                        <span class="sim-meta-badge sim-meta-badge--ps">{permissionSetName}</span>
+                        <span class="sim-meta-sep">→</span>
+                        <span class="sim-meta-badge sim-meta-badge--user">{username}</span>
+                    </div>
+                </div>
+
+                <!-- Summary chips -->
+                <div class="sim-summary-row">
+                    <div class="sim-summary-chip sim-summary-chip--violation">
+                        <span class="sim-summary-chip__num">{violationCount}</span>
+                        <span class="sim-summary-chip__label">Would Violate</span>
+                    </div>
+                    <div class="sim-summary-chip sim-summary-chip--safe">
+                        <span class="sim-summary-chip__num">{safeCount}</span>
+                        <span class="sim-summary-chip__label">No Violation</span>
+                    </div>
+                    <div class="sim-summary-chip sim-summary-chip--total">
+                        <span class="sim-summary-chip__num">{results.length}</span>
+                        <span class="sim-summary-chip__label">Rules Checked</span>
+                    </div>
+                </div>
+
+                <!-- Violations section -->
+                <template lwc:if={hasViolations}>
+                    <div class="sim-section-header sim-section-header--violation">
+                        <lightning-icon icon-name="utility:priority" size="x-small"></lightning-icon>
+                        <span>Rules that would be violated ({violationCount})</span>
+                    </div>
+                    <template for:each={violatingResults} for:item="row">
+                        <div key={row.ruleCode} class="sim-result-row sim-result-row--violation">
+                            <div class="sim-result-row__sev">
+                                <span class={row.sevClass}>{row.severity}</span>
+                            </div>
+                            <div class="sim-result-row__main">
+                                <div class="sim-result-row__name">{row.ruleName}</div>
+                                <div class="sim-result-row__reason">{row.reason}</div>
+                            </div>
+                            <div class="sim-result-row__meta">
+                                <span class="sim-fw-badge">{row.framework}</span>
+                                <span class="sim-code">{row.ruleCode}</span>
+                            </div>
+                        </div>
+                    </template>
+                </template>
+
+                <!-- Safe / exempt section -->
+                <template lwc:if={showSafeSection}>
+                    <div class="sim-section-header sim-section-header--safe">
+                        <lightning-icon icon-name="utility:check" size="x-small"></lightning-icon>
+                        <span>Rules with no violation ({safeCount})</span>
+                        <button class="sim-toggle-btn"
+                                aria-label="Toggle safe rules"
+                                onclick={handleToggleSafe}>
+                            {safeToggleLabel}
+                        </button>
+                    </div>
+                    <template lwc:if={showSafeRows}>
+                        <template for:each={safeResults} for:item="row">
+                            <div key={row.ruleCode} class="sim-result-row sim-result-row--safe">
+                                <div class="sim-result-row__sev">
+                                    <span class={row.sevClass}>{row.severity}</span>
+                                </div>
+                                <div class="sim-result-row__main">
+                                    <div class="sim-result-row__name">{row.ruleName}</div>
+                                    <div class="sim-result-row__reason sim-result-row__reason--safe">{row.reason}</div>
+                                </div>
+                                <div class="sim-result-row__meta">
+                                    <span class="sim-fw-badge">{row.framework}</span>
+                                    <span class="sim-code">{row.ruleCode}</span>
+                                </div>
+                            </div>
+                        </template>
+                    </template>
+                </template>
+
+                <!-- All-clear state -->
+                <template lwc:if={isAllClear}>
+                    <div class="sim-all-clear">
+                        <lightning-icon icon-name="utility:check" size="medium" variant="success"></lightning-icon>
+                        <div>
+                            <p class="sim-all-clear__title">No violations detected</p>
+                            <p class="sim-all-clear__body">Assigning <strong>{permissionSetName}</strong> to <strong>{username}</strong> would not violate any active compliance rules.</p>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        <!-- Pre-run empty state -->
+        <template lwc:if={showEmptyState}>
+            <div class="dw-empty-state">
+                <lightning-icon icon-name="utility:preview" size="large"></lightning-icon>
+                <p class="dw-empty-state__title">Run a Simulation</p>
+                <p class="dw-empty-state__body">
+                    Enter a permission set name and user to check which compliance rules
+                    would be triggered before making the assignment.
+                </p>
+            </div>
+        </template>
+    </div>
+</template>

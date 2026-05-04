@@ -148,6 +148,15 @@
     margin: 0 0 16px;
 }
 
+.scan-card--clickable {
+    cursor: pointer;
+    transition: box-shadow .15s, transform .15s;
+}
+.scan-card--clickable:hover {
+    box-shadow: 0 4px 16px rgba(0,0,0,.12);
+    transform: translateY(-1px);
+}
+
 .scan-card {
     background: #fff;
     border: 1.5px solid #e1e4e8;

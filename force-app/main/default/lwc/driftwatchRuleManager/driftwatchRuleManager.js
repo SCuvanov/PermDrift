@@ -1,18 +1,18 @@
-import { LightningElement, track } from 'lwc';
+import { LightningElement, track, wire } from 'lwc';
 import { deleteRecord } from 'lightning/uiRecordApi';
-import { NavigationMixin } from 'lightning/navigation';
+import { NavigationMixin, CurrentPageReference } from 'lightning/navigation';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
 import getActiveRules from '@salesforce/apex/DriftwatchLWCController.getActiveRules';
 import lookupPrincipalId from '@salesforce/apex/DriftwatchLWCController.lookupPrincipalId';
+import cloneRule from '@salesforce/apex/DriftwatchLWCController.cloneRule';
 
-const FW_COLORS = {
-    Internal: '#0176d3',
-    SOC2:     '#7526e3',
-    CIS:      '#dd7a01',
-    NIST:     '#2e844a',
-    ISO27001: '#ba0517'
+const FW_ACCENT_CLASS = {
+    Internal: 'fw-accent-internal',
+    SOC2:     'fw-accent-soc2',
+    CIS:      'fw-accent-cis',
+    NIST:     'fw-accent-nist',
+    ISO27001: 'fw-accent-iso27001'
 };
-const FW_COLOR_DEFAULT = '#5e6b7a';
 
 function toChips(val, type) {
     if (!val || !String(val).trim()) return [];
@@ -39,7 +39,18 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
     @track isLoading = true;
     @track _error = null;
 
+    _pageRefFired = false;
+
     connectedCallback() {
+        this._loadRules();
+    }
+
+    @wire(CurrentPageReference)
+    wiredPageRef() {
+        if (!this._pageRefFired) {
+            this._pageRefFired = true;
+            return;
+        }
         this._loadRules();
     }
 
@@ -71,9 +82,10 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
         return e.message != null ? String(e.message) : 'Failed to load compliance rules.';
     }
 
-    get hasRules()      { return this.rules.length > 0; }
-    get totalRuleCount(){ return this.rules.length; }
-    get frameworkCount(){ return this.rulesByFramework.length; }
+    get hasRules()       { return this.rules.length > 0; }
+    get totalRuleCount() { return this.rules.length; }
+    get activeRuleCount(){ return this.rules.filter(r => r.Is_Active__c).length; }
+    get frameworkCount() { return this.rulesByFramework.length; }
 
     get rulesByFramework() {
         const grouped = {};
@@ -120,18 +132,21 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
                 bypassChevronIcon:  isExpanded ? 'utility:chevronup' : 'utility:chevrondown',
                 sevBadgeClass: rule.Severity__c === 'Critical'
                     ? 'sev-badge sev-badge--critical'
-                    : 'sev-badge sev-badge--warning'
+                    : 'sev-badge sev-badge--warning',
+                isActive: rule.Is_Active__c,
+                statusBadgeClass: rule.Is_Active__c ? 'rule-status-badge rule-status-badge--active' : 'rule-status-badge rule-status-badge--inactive',
+                cardClass: rule.Is_Active__c ? 'rule-card' : 'rule-card rule-card--inactive'
             });
         }
         return Object.keys(grouped)
             .sort()
             .map(fw => {
-                const color = FW_COLORS[fw] || FW_COLOR_DEFAULT;
+                const accent = FW_ACCENT_CLASS[fw] || 'fw-accent-default';
                 return {
                     framework: fw,
                     rules: grouped[fw],
                     ruleCountLabel: `${grouped[fw].length} rule${grouped[fw].length === 1 ? '' : 's'}`,
-                    headerBorderStyle: `border-left: 4px solid ${color}; padding: 6px 0 6px 14px;`
+                    headerAccentClass: `fw-header ${accent}`
                 };
             });
     }
@@ -259,5 +274,28 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
             type: 'standard__objectPage',
             attributes: { objectApiName: 'Driftwatch_Compliance_Rule__c', actionName: 'list' }
         });
+    }
+
+    // ─── Feature 10: Rule Cloning ─────────────────────────────────────────────
+
+    handleCloneRule(event) {
+        const recordId   = event.currentTarget.dataset.recordId;
+        const ruleName   = event.currentTarget.dataset.ruleName;
+        cloneRule({ ruleId: recordId })
+            .then((newId) => {
+                this.dispatchEvent(new ShowToastEvent({
+                    title: 'Rule cloned',
+                    message: `"Copy of ${ruleName}" created as inactive. Edit it before activating.`,
+                    variant: 'success'
+                }));
+                this._loadRules();
+                // Open the new clone for editing immediately
+                this.editingRuleId  = newId;
+                this.showNewRuleForm = true;
+            })
+            .catch((error) => {
+                const msg = (error.body && error.body.message) ? error.body.message : 'Clone failed.';
+                this.dispatchEvent(new ShowToastEvent({ title: 'Error', message: msg, variant: 'error' }));
+            });
     }
 }

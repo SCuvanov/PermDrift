@@ -392,8 +392,10 @@ a.vio-chip--profile:hover {
 
 /* Scope row */
 .vio-card__scope-row {
-    font-size: 11px;
-    color: #5e6b7a;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-top: 8px;
 }
 .vio-card__scope-lbl {
@@ -402,7 +404,13 @@ a.vio-chip--profile:hover {
     text-transform: uppercase;
     letter-spacing: .05em;
     color: #9aa5b4;
-    margin-right: 4px;
+    flex-shrink: 0;
+}
+.vio-chip--scope {
+    background: #e8f4fd;
+    border: 1.5px solid #b3d0ee;
+    color: #014486;
+    font-size: 11px;
 }
 
 /* Actions row */
@@ -425,6 +433,75 @@ a.vio-chip--profile:hover {
     border: 1px solid #b3d9b3;
     border-radius: 20px;
     padding: 4px 12px;
+}
+.ack-done-badge--remediated {
+    color: #0176d3;
+    background: #e8f4ff;
+    border-color: #a8d0f5;
+}
+.ack-done-badge--snoozed {
+    color: #7a4600;
+    background: #fff3cd;
+    border-color: #ffd580;
+}
+
+/* Feature 1: Auto-remediated / snoozed card states */
+.vio-card--remediated { opacity: 0.75; border-left: 3px solid #0176d3; }
+.vio-card--snoozed    { opacity: 0.75; border-left: 3px solid #dd7a01; }
+
+/* Feature 9: Snooze badge on card */
+.vio-badge {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-left: 6px;
+    vertical-align: middle;
+}
+.vio-badge--remediated { background: #e8f4ff; color: #0176d3; }
+.vio-badge--snoozed    { background: #fff3cd; color: #7a4600; }
+
+/* Feature 1: Danger button */
+.dw-btn--danger {
+    color: #ba0517;
+    border-color: #e8a0a7;
+    background: #fff;
+}
+.dw-btn--danger:hover { background: #fde8ea; }
+
+/* Feature 6: right-aligned filter field */
+.dw-field--right { margin-left: auto; }
+
+/* Snooze modal date input */
+.dw-modal__date-input {
+    width: 100%;
+    border: 1.5px solid #c9cdd2;
+    border-radius: 6px;
+    font-size: 13px;
+    padding: 8px 12px;
+    box-sizing: border-box;
+    font-family: inherit;
+    margin-bottom: 14px;
+}
+.dw-modal__date-input:focus { outline: none; border-color: #0176d3; box-shadow: 0 0 0 3px rgba(1,118,211,.3); }
+
+/* Remediation log line */
+.vio-card__remediation-log {
+    font-size: 12px;
+    color: #0176d3;
+    margin: 4px 0 6px;
+    font-style: italic;
+}
+
+/* Remediate confirm modal warning style */
+.dw-modal--warn { border-top: 4px solid #ba0517; }
+.dw-modal__header--warn { border-bottom-color: #fde8ea; }
+.dw-modal__warn-body {
+    color: #ba0517;
+    font-weight: 500;
+    margin-bottom: 10px;
+    font-size: 13px;
 }
 
 /* ── Empty / error states ────────────────────────────────────── */

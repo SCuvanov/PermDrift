@@ -40,6 +40,7 @@ public with sharing class DriftwatchRuleEngine {
 
             if (!allViolations.isEmpty()) {
                 insert allViolations;
+                DriftwatchRemediationService.processAutoRemediation(allViolations);
             }
 
             Integer criticalCount = 0;
@@ -66,6 +67,11 @@ public with sharing class DriftwatchRuleEngine {
         }
 
         DriftwatchScanNotification.sendAfterScan(scanRun);
+        DriftwatchWebhookService.notifyAfterScan(
+            runId,
+            (Integer) scanRun.Critical_Violations__c,
+            (Integer) scanRun.Warning_Violations__c
+        );
 
         if (caughtEx != null) {
             throw caughtEx;

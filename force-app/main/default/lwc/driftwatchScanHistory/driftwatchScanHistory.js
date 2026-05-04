@@ -1,5 +1,5 @@
 import { LightningElement, wire, track, api } from 'lwc';
-import { NavigationMixin } from 'lightning/navigation';
+import { NavigationMixin, CurrentPageReference } from 'lightning/navigation';
 import { refreshApex } from '@salesforce/apex';
 import getScanHistory from '@salesforce/apex/DriftwatchLWCController.getScanHistory';
 
@@ -60,6 +60,7 @@ function enrichScan(scan) {
 
 export default class DriftwatchScanHistory extends NavigationMixin(LightningElement) {
     wiredHistoryResult;
+    _pageRefFired = false;
 
     @track statusFilter       = '';
     @track triggerFilter      = '';
@@ -70,6 +71,15 @@ export default class DriftwatchScanHistory extends NavigationMixin(LightningElem
     @wire(getScanHistory)
     wiredHistory(result) {
         this.wiredHistoryResult = result;
+    }
+
+    @wire(CurrentPageReference)
+    wiredPageRef() {
+        if (!this._pageRefFired) {
+            this._pageRefFired = true;
+            return;
+        }
+        if (this.wiredHistoryResult) refreshApex(this.wiredHistoryResult);
     }
 
     get scanHistory() {
@@ -273,6 +283,7 @@ export default class DriftwatchScanHistory extends NavigationMixin(LightningElem
     }
 
     handleViewViolations(event) {
+        event.stopPropagation();
         const recordId = event.currentTarget.dataset.scanId;
         if (!recordId) return;
         this[NavigationMixin.Navigate]({
@@ -318,8 +329,7 @@ export default class DriftwatchScanHistory extends NavigationMixin(LightningElem
         }
     }
 
-    handleScanCreated(event) {
-        // Refresh the scan history when a new scan is created
+    handleScanCreated() {
         this.refreshScanHistory();
     }
 }

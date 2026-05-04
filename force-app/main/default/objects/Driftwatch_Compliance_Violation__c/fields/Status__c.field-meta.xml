@@ -24,6 +24,16 @@
                 <default>false</default>
                 <label>Resolved</label>
             </value>
+            <value>
+                <fullName>Snoozed</fullName>
+                <default>false</default>
+                <label>Snoozed</label>
+            </value>
+            <value>
+                <fullName>Auto-Remediated</fullName>
+                <default>false</default>
+                <label>Auto-Remediated</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>

@@ -167,3 +167,139 @@
 .dw-btn--brand:hover { background: #014486; border-color: #014486; }
 .dw-btn--destructive { color: #ba0517; border-color: #ba0517; }
 .dw-btn--destructive:hover { background: #fdecea; }
+
+/* ── Full-width section ──────────────────────────────────────── */
+.admin-section--full {
+    grid-column: 1 / -1;
+}
+
+/* ── Feature 8: Scan Schedule Calendar ──────────────────────── */
+.cal-job-list {
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.cal-job-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border-radius: 6px;
+    border: 1px solid #e1e4e8;
+    flex-wrap: wrap;
+}
+.cal-job-name {
+    font-weight: 600;
+    color: #1c1e21;
+    flex: 1;
+    min-width: 160px;
+}
+.cal-job-cron {
+    color: #5e6b7a;
+    font-size: 11px;
+}
+.cal-job-cron code {
+    font-family: "SF Mono", Consolas, monospace;
+    background: #f0f2f5;
+    padding: 1px 5px;
+    border-radius: 3px;
+}
+.cal-job-next {
+    color: #5e6b7a;
+    font-size: 11px;
+    margin-left: auto;
+}
+.job-state {
+    display: inline-block;
+    padding: 2px 9px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    background: #f0f2f5;
+    color: #5e6b7a;
+}
+.job-state--active { background: #e8f4fd; color: #0176d3; }
+.job-state--paused { background: #fff3cd; color: #7a4600; }
+
+.cal-grid {
+    border: 1px solid #e1e4e8;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 12px;
+}
+.cal-header {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: #f4f6f9;
+    border-bottom: 1px solid #e1e4e8;
+}
+.cal-header-cell {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: #5e6b7a;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 6px 0;
+}
+.cal-week {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    border-bottom: 1px solid #f0f2f5;
+}
+.cal-week:last-child { border-bottom: none; }
+.cal-day {
+    position: relative;
+    min-height: 52px;
+    padding: 6px 4px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    border-right: 1px solid #f0f2f5;
+    transition: background 0.1s;
+}
+.cal-day:last-child { border-right: none; }
+.cal-day--past { background: #fafafa; }
+.cal-day--past .cal-day__num { color: #c9cdd2; }
+.cal-day--today { background: #e8f4fd; }
+.cal-day--today .cal-day__num { color: #0176d3; font-weight: 700; }
+.cal-day--fire { background: #fff8e6; }
+.cal-day__num {
+    font-size: 12px;
+    color: #1c1e21;
+    font-weight: 500;
+    line-height: 1;
+}
+.cal-day__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #dd7a01;
+    flex-shrink: 0;
+}
+.cal-day--fire.cal-day--today .cal-day__dot { background: #0176d3; }
+.cal-legend {
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+    color: #5e6b7a;
+    margin-top: 4px;
+}
+.cal-legend__item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+.cal-legend__item::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+.cal-legend__item--fire::before   { background: #dd7a01; }
+.cal-legend__item--today::before  { background: #0176d3; }

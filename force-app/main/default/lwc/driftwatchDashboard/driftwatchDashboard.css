@@ -111,6 +111,27 @@
 .dw-tile__num-empty     { font-size: 18px; font-weight: 700; color: #9aa5b4; margin: 8px 0 4px; }
 .dw-tile__status-wrap   { margin: 8px 0 4px; }
 .dw-tile__desc { font-size: 12px; color: #5e6b7a; line-height: 1.4; }
+.dw-next-scan {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e1e4e8;
+}
+.dw-next-scan__label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #9aa5b4;
+    white-space: nowrap;
+}
+.dw-next-scan__time {
+    font-size: 12px;
+    color: #0176d3;
+    font-weight: 600;
+}
 
 /* ── Status / trigger badges ─────────────────────────────────── */
 .status-badge {
@@ -147,6 +168,7 @@
     overflow: hidden;
     margin-bottom: 16px;
 }
+.dw-card--trend { overflow: visible; }
 .dw-card__header {
     display: flex;
     align-items: center;
@@ -220,3 +242,222 @@
     font-size: 13px;
     text-align: center;
 }
+
+/* ── Feature 2: Drift Velocity Trend Chart ────────────────────── */
+.dw-trend-chart {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px 4px;
+    align-items: flex-end;
+    min-height: 160px;
+}
+.dw-trend-chart__y-labels {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: space-between;
+    height: 120px;
+    padding-bottom: 22px;
+}
+.dw-trend-chart__y-label {
+    font-size: 10px;
+    color: #9aa5b4;
+    text-align: right;
+    min-width: 24px;
+}
+.dw-trend-chart__bars-area {
+    display: flex;
+    gap: 6px;
+    align-items: flex-end;
+    flex: 1;
+    height: 144px;
+    border-left: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e5e7eb;
+    padding: 0 8px 0 4px;
+}
+.dw-trend-bar-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex: 1;
+    min-width: 24px;
+    max-width: 56px;
+    cursor: pointer;
+    position: relative;
+    transition: opacity .15s;
+}
+.dw-trend-bar-group--dimmed { opacity: .35; }
+.dw-trend-bar-group--active .dw-trend-bar-stack { transform: scaleY(1.04); transform-origin: bottom; }
+.dw-trend-bar-group--active .dw-trend-bar { filter: brightness(1.15); }
+.dw-trend-bar-stack {
+    display: flex;
+    flex-direction: column-reverse;
+    width: 100%;
+    max-width: 36px;
+    gap: 1px;
+    align-items: center;
+}
+.dw-trend-bar {
+    width: 100%;
+    max-width: 36px;
+    border-radius: 2px 2px 0 0;
+    min-height: 2px;
+    transition: height 0.3s ease;
+}
+.dw-trend-bar--critical { background: #ba0517; }
+.dw-trend-bar--warning  { background: #dd7a01; }
+.dw-trend-bar-label {
+    font-size: 9px;
+    color: #9aa5b4;
+    margin-top: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+/* ── Drift Velocity tooltip ───────────────────────────────────── */
+.dw-trend-tooltip {
+    position: absolute;
+    bottom: calc(100% + 10px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1c1e21;
+    color: #fff;
+    border-radius: 8px;
+    padding: 9px 13px;
+    font-size: 12px;
+    line-height: 1.5;
+    pointer-events: none;
+    z-index: 20;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(0,0,0,.28);
+}
+.dw-trend-tooltip::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    border: 5px solid transparent;
+    border-top-color: #1c1e21;
+}
+.dw-trend-tooltip__label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #c8cdd3;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 5px;
+}
+.dw-trend-tooltip__row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+.dw-trend-tooltip__dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+.dw-trend-tooltip__dot--critical { background: #f97f8a; }
+.dw-trend-tooltip__dot--warning  { background: #f5b942; }
+.dw-trend-tooltip__total {
+    margin-top: 5px;
+    padding-top: 5px;
+    border-top: 1px solid rgba(255,255,255,.15);
+    font-size: 11px;
+    color: #c8cdd3;
+}
+
+.dw-trend-legend {
+    display: flex;
+    gap: 16px;
+    padding: 8px 16px 16px;
+}
+.dw-trend-legend__item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #5e6b7a;
+}
+.dw-trend-legend__item::before {
+    content: '';
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+}
+.dw-trend-legend__item--critical::before { background: #ba0517; }
+.dw-trend-legend__item--warning::before  { background: #dd7a01; }
+.dw-card__subtitle {
+    font-size: 12px;
+    color: #9aa5b4;
+    margin-left: auto;
+    font-weight: 400;
+}
+
+/* ── Feature 7: User Risk Scores ──────────────────────────────── */
+.dw-risk-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+.dw-risk-row {
+    display: grid;
+    grid-template-columns: 1fr 64px 64px 80px 80px;
+    align-items: center;
+    border-bottom: 1px solid #f0f2f5;
+    padding: 8px 16px;
+    font-size: 13px;
+}
+.dw-risk-row--head {
+    font-weight: 600;
+    color: #5e6b7a;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #f8f9fb;
+    border-bottom: 2px solid #e5e7eb;
+}
+.dw-risk-row:last-child { border-bottom: none; }
+.dw-risk-cell { min-width: 0; }
+.dw-risk-cell--name { display: flex; flex-direction: column; gap: 1px; overflow: hidden; }
+.dw-risk-cell--num  { text-align: center; }
+.dw-risk-cell--score { text-align: center; font-weight: 700; }
+.dw-risk-cell--level { text-align: center; }
+.dw-risk-name {
+    font-weight: 500;
+    color: #1c1e21;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.dw-risk-name--link {
+    color: #0176d3;
+    text-decoration: none;
+}
+.dw-risk-name--link:hover { text-decoration: underline; }
+.dw-risk-username {
+    font-size: 11px;
+    color: #9aa5b4;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.risk-num { font-weight: 700; font-size: 13px; }
+.risk-num--critical { color: #ba0517; }
+.risk-num--warning  { color: #dd7a01; }
+.risk-num--zero     { color: #9aa5b4; }
+.risk-level {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+.risk-level--high   { background: #fde8ea; color: #ba0517; }
+.risk-level--medium { background: #fff3cd; color: #7a4600; }
+.risk-level--low    { background: #e9f5ee; color: #2e844a; }

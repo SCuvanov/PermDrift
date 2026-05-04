@@ -36,6 +36,18 @@
                     </button>
                 </div>
             </template>
+            <!-- Feature 6: CSV Export -->
+            <div class="dw-field dw-field--right">
+                <span class="dw-field__label dw-field__label--placeholder" aria-hidden="true">&nbsp;</span>
+                <button class="dw-btn dw-btn--sm"
+                        aria-label="Export violations to CSV"
+                        title="Export visible violations to CSV"
+                        onclick={handleExportCSV}
+                        disabled={isExporting}>
+                    <lightning-icon icon-name="utility:download" size="x-small"></lightning-icon>
+                    Export CSV
+                </button>
+            </div>
         </div>
         <template lwc:if={hasViolations}>
             <div class="dw-stats-row">
@@ -108,6 +120,13 @@
                                         <template lwc:else>
                                             <span class="vio-card__rule">{row.displayRuleNamePlain}</span>
                                         </template>
+                                        <!-- Remediation badge -->
+                                        <template lwc:if={row.isAutoRemediated}>
+                                            <span class="vio-badge vio-badge--remediated">Auto-Remediated</span>
+                                        </template>
+                                        <template lwc:elseif={row.isSnoozed}>
+                                            <span class="vio-badge vio-badge--snoozed">Snoozed until {row.snoozedUntilDisplay}</span>
+                                        </template>
                                     </div>
                                     <div class="vio-card__detected">
                                         <div class="vio-card__detected-line">
@@ -130,6 +149,13 @@
 
                                 <!-- Summary -->
                                 <p class="vio-card__summary">{row.cardWhatLine}</p>
+
+                                <!-- Remediation log (when remediated) -->
+                                <template lwc:if={row.Remediation_Log__c}>
+                                    <p class="vio-card__remediation-log">
+                                        <span class="vio-card__detected-lbl">Remediation: </span>{row.Remediation_Log__c}
+                                    </p>
+                                </template>
 
                                 <!-- Users Impacted -->
                                 <template lwc:if={row.cardHasUsersRow}>
@@ -187,19 +213,20 @@
                                                     </template>
                                                 </span>
                                             </template>
-                                            <template lwc:if={row.cardForbiddenPermission}>
-                                                <span class="vio-chip vio-chip--perm">{row.cardForbiddenPermission}</span>
-                                            </template>
                                         </div>
                                     </div>
                                 </template>
 
                                 <!-- Permission Scope -->
-                                <template lwc:if={row.cardViolationContext}>
-                                    <p class="vio-card__scope-row">
+                                <template lwc:if={row.hasScopeChips}>
+                                    <div class="vio-card__scope-row">
                                         <span class="vio-card__scope-lbl">Permission Scope</span>
-                                        {row.cardViolationContext}
-                                    </p>
+                                        <div class="vio-card__chips">
+                                            <template for:each={row.cardScopeChips} for:item="chip">
+                                                <span key={chip.key} class={chip.cssClass}>{chip.label}</span>
+                                            </template>
+                                        </div>
+                                    </div>
                                 </template>
                             </div>
                         </div>
@@ -212,10 +239,34 @@
                                     onclick={handleOpenViolationRecord}>
                                 View Details
                             </button>
-                            <template lwc:if={row.isAcknowledged}>
+                            <template lwc:if={row.isAutoRemediated}>
+                                <span class="ack-done-badge ack-done-badge--remediated">&#10003; Auto-Remediated</span>
+                            </template>
+                            <template lwc:elseif={row.isAcknowledged}>
                                 <span class="ack-done-badge">&#10003; Acknowledged</span>
                             </template>
+                            <template lwc:elseif={row.isSnoozed}>
+                                <span class="ack-done-badge ack-done-badge--snoozed">&#128564; Snoozed</span>
+                            </template>
                             <template lwc:else>
+                                <!-- Feature 1: Remediate button (only for PS-based violations) -->
+                                <template lwc:if={row.canRemediate}>
+                                    <button class="dw-btn dw-btn--sm dw-btn--danger"
+                                            aria-label="Auto-remediate violation"
+                                            data-violation-id={row.Id}
+                                            onclick={handleRemediateClick}
+                                            title="Revoke offending permission set assignment">
+                                        Remediate
+                                    </button>
+                                </template>
+                                <!-- Feature 9: Snooze button -->
+                                <button class="dw-btn dw-btn--sm"
+                                        aria-label="Snooze violation"
+                                        data-violation-id={row.Id}
+                                        onclick={handleSnoozeClick}
+                                        title="Snooze this violation with an expiry date">
+                                    Snooze
+                                </button>
                                 <button class="dw-btn dw-btn--sm dw-btn--brand"
                                         aria-label="Acknowledge violation"
                                         data-violation-id={row.Id}
@@ -250,6 +301,9 @@
         </template>
     </template>
 
+    <!-- Hidden anchor for CSV download -->
+    <a class="vl-csv-anchor" style="display:none;" aria-hidden="true"></a>
+
     <!-- Acknowledge Modal -->
     <template lwc:if={isModalOpen}>
         <div class="dw-modal-overlay" onclick={handleModalClose}>
@@ -278,6 +332,71 @@
                             onclick={handleAcknowledge}
                             disabled={isAcknowledging}>
                         Confirm Acknowledge
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Feature 9: Snooze Modal -->
+    <template lwc:if={isSnoozeModalOpen}>
+        <div class="dw-modal-overlay" onclick={handleSnoozeModalClose}>
+            <div class="dw-modal" onclick={handleModalContentClick} role="dialog" aria-modal="true" aria-labelledby="snooze-modal-title">
+                <div class="dw-modal__header">
+                    <h2 class="dw-modal__title" id="snooze-modal-title">Snooze Violation</h2>
+                    <button class="dw-modal__close" aria-label="Close snooze dialog" onclick={handleSnoozeModalClose}>&times;</button>
+                </div>
+                <div class="dw-modal__body">
+                    <p class="dw-modal__meta">
+                        <span class="dw-modal__meta-lbl">Violation</span> {selectedViolation.Name}
+                    </p>
+                    <p class="dw-modal__cause">{selectedViolation.cardWhatLine}</p>
+                    <label class="dw-modal__notes-label" for="snooze-until">Snooze Until</label>
+                    <input type="date"
+                           id="snooze-until"
+                           class="dw-modal__date-input"
+                           min={snoozeMinDate}
+                           onchange={handleSnoozeDateChange} />
+                    <label class="dw-modal__notes-label" for="snooze-reason">Reason (approved exception, pending review, etc.)</label>
+                    <textarea id="snooze-reason"
+                              class="dw-modal__notes"
+                              placeholder="Provide justification for snoozing this violation..."
+                              onchange={handleSnoozeReasonChange}>{snoozeReason}</textarea>
+                </div>
+                <div class="dw-modal__footer">
+                    <button class="dw-btn" aria-label="Cancel snooze" onclick={handleSnoozeModalClose}>Cancel</button>
+                    <button class="dw-btn dw-btn--brand"
+                            aria-label="Confirm snooze"
+                            onclick={handleSnoozeConfirm}
+                            disabled={isSnoozeSaving}>
+                        Confirm Snooze
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+    <!-- Feature 1: Remediate Confirmation Modal -->
+    <template lwc:if={isRemediateModalOpen}>
+        <div class="dw-modal-overlay" onclick={handleRemediateModalClose}>
+            <div class="dw-modal dw-modal--warn" onclick={handleModalContentClick} role="dialog" aria-modal="true" aria-labelledby="remediate-modal-title">
+                <div class="dw-modal__header dw-modal__header--warn">
+                    <h2 class="dw-modal__title" id="remediate-modal-title">Confirm Auto-Remediation</h2>
+                    <button class="dw-modal__close" aria-label="Close remediate dialog" onclick={handleRemediateModalClose}>&times;</button>
+                </div>
+                <div class="dw-modal__body">
+                    <p class="dw-modal__warn-body">
+                        This will revoke the permission set assignment from all impacted users for violation <strong>{selectedViolation.Name}</strong>.
+                        This action cannot be undone automatically.
+                    </p>
+                    <p class="dw-modal__cause">{selectedViolation.cardWhatLine}</p>
+                </div>
+                <div class="dw-modal__footer">
+                    <button class="dw-btn" onclick={handleRemediateModalClose}>Cancel</button>
+                    <button class="dw-btn dw-btn--danger"
+                            onclick={handleRemediateConfirm}
+                            disabled={isRemediating}>
+                        Confirm Remediate
                     </button>
                 </div>
             </div>
