@@ -206,27 +206,140 @@ public with sharing class DriftwatchLWCController {
 
     @AuraEnabled
     public static String remediateViolation(String violationId) {
-        Driftwatch_Compliance_Violation__c v = [
-            SELECT Id, Offending_Principal__c, Impacted_Users__c, Technical_Cause__c,
-                   Compliance_Rule__c, Compliance_Rule__r.Forbidden_Permission__c,
-                   Compliance_Rule__r.Auto_Remediate__c
-            FROM Driftwatch_Compliance_Violation__c
-            WHERE Id = :violationId
-            LIMIT 1
-        ];
+        // Enqueue async job to avoid any mixed DML issues
+        System.enqueueJob(new RemediateViolationJob(violationId));
+        return 'Permission set assignments are being revoked. The page will refresh automatically with the results.';
+    }
 
-        String log = DriftwatchRemediationService.remediate(v);
-        Boolean success = log.startsWith('Revoked');
+    /**
+     * Queueable job that performs the remediation (deletes PermissionSetAssignments)
+     * and then chains to another job to update the violation record.
+     * This avoids mixed DML by separating setup and non-setup object DML into different transactions.
+     */
+    public class RemediateViolationJob implements Queueable {
+        private String violationId;
 
-        update new Driftwatch_Compliance_Violation__c(
-            Id                  = v.Id,
-            Remediation_Status__c = success ? 'Completed' : 'Failed',
-            Remediated_At__c    = System.now(),
-            Remediation_Log__c  = log,
-            Status__c           = success ? 'Auto-Remediated' : v.Status__c
-        );
+        public RemediateViolationJob(String violationId) {
+            this.violationId = violationId;
+        }
 
-        return log;
+        public void execute(QueueableContext context) {
+            System.debug('RemediateViolationJob: Starting for violation ' + violationId);
+            try {
+                List<Driftwatch_Compliance_Violation__c> violations = [
+                    SELECT Id, Offending_Principal__c, Impacted_Users__c, Technical_Cause__c,
+                           Compliance_Rule__c, Compliance_Rule__r.Forbidden_Permission__c,
+                           Compliance_Rule__r.Auto_Remediate__c, Status__c
+                    FROM Driftwatch_Compliance_Violation__c
+                    WHERE Id = :violationId
+                    LIMIT 1
+                ];
+
+                if (violations.isEmpty()) {
+                    System.debug(LoggingLevel.ERROR, 'Violation not found: ' + violationId);
+                    System.enqueueJob(new UpdateViolationJob(violationId, 'Failed', 'Violation record not found', false));
+                    return;
+                }
+
+                Driftwatch_Compliance_Violation__c v = violations[0];
+                System.debug('Found violation: ' + v.Id + ', Principal: ' + v.Offending_Principal__c);
+
+                // Perform the remediation (deletes PermissionSetAssignments - setup objects)
+                String log = DriftwatchRemediationService.remediate(v);
+                System.debug('Remediation log: ' + log);
+
+                Boolean success = log != null && log.startsWith('Revoked');
+                System.debug('Remediation success: ' + success);
+
+                // Chain to next job to update the violation record (non-setup object)
+                System.enqueueJob(new UpdateViolationJob(
+                    violationId,
+                    success ? 'Completed' : 'Failed',
+                    log,
+                    success
+                ));
+
+            } catch (Exception e) {
+                System.debug(LoggingLevel.ERROR, 'Exception in RemediateViolationJob: ' + e.getMessage());
+                System.debug(LoggingLevel.ERROR, 'Stack trace: ' + e.getStackTraceString());
+                
+                // Chain to update job to log the error
+                System.enqueueJob(new UpdateViolationJob(
+                    violationId,
+                    'Failed',
+                    'Error during remediation: ' + e.getMessage() + '\n' + e.getStackTraceString(),
+                    false
+                ));
+            }
+        }
+    }
+
+    /**
+     * Queueable job that updates the violation record with remediation results.
+     * Runs in a separate transaction from the remediation to avoid mixed DML.
+     */
+    public class UpdateViolationJob implements Queueable {
+        private String violationId;
+        private String remediationStatus;
+        private String remediationLog;
+        private Boolean success;
+
+        public UpdateViolationJob(String violationId, String remediationStatus, String remediationLog, Boolean success) {
+            this.violationId = violationId;
+            this.remediationStatus = remediationStatus;
+            this.remediationLog = remediationLog;
+            this.success = success;
+        }
+
+        public void execute(QueueableContext context) {
+            System.debug('UpdateViolationJob: Updating violation ' + violationId);
+            try {
+                // Generate Resolution_Notes summary from the detailed log
+                String resolutionNotes = generateResolutionNotes(remediationLog, success);
+
+                Driftwatch_Compliance_Violation__c updateRec = new Driftwatch_Compliance_Violation__c(
+                    Id                    = violationId,
+                    Remediation_Status__c = remediationStatus,
+                    Remediated_At__c      = System.now(),
+                    Remediation_Log__c    = remediationLog,
+                    Resolution_Notes__c   = resolutionNotes,
+                    Status__c             = success ? 'Auto-Remediated' : 'Open'
+                );
+
+                System.debug('Updating with: Status=' + updateRec.Status__c + ', RemediationStatus=' + updateRec.Remediation_Status__c);
+                update updateRec;
+                System.debug('Successfully updated violation record');
+
+            } catch (Exception e) {
+                System.debug(LoggingLevel.ERROR, 'Failed to update violation: ' + e.getMessage());
+                System.debug(LoggingLevel.ERROR, 'Stack trace: ' + e.getStackTraceString());
+            }
+        }
+
+        /**
+         * Generates a human-readable summary for Resolution_Notes__c from the detailed remediation log.
+         */
+        private String generateResolutionNotes(String log, Boolean success) {
+            if (!success) {
+                return 'Auto-remediation failed. See Remediation Log for details.';
+            }
+
+            // Extract permission set name and user count from log
+            // Format: "Revoked Permission Set: {name} from: {users}."
+            Pattern psPattern = Pattern.compile('Revoked Permission Set: ([^\\s]+) from:');
+            Matcher psMatcher = psPattern.matcher(log);
+            String psName = psMatcher.find() ? psMatcher.group(1) : 'permission set';
+
+            // Count users by counting commas + 1
+            Integer userCount = 1;
+            for (Integer i = 0; i < log.length(); i++) {
+                if (log.substring(i, i+1) == ',') {
+                    userCount++;
+                }
+            }
+
+            return 'Auto-remediated: Permission set \'' + psName + '\' removed from ' + userCount + ' user(s). See Remediation Log for full details.';
+        }
     }
 
     // ─── Feature 6: CSV Export ────────────────────────────────────────────────

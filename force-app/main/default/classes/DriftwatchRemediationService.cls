@@ -55,7 +55,7 @@ public with sharing class DriftwatchRemediationService {
         }
 
         List<User> users = [
-            SELECT Id, Username FROM User
+            SELECT Id, Username, Name, Email FROM User
             WHERE Username IN :usernames AND IsActive = true
         ];
 
@@ -64,12 +64,14 @@ public with sharing class DriftwatchRemediationService {
         }
 
         Set<Id> userIds = new Set<Id>();
+        Map<Id, User> userById = new Map<Id, User>();
         for (User u : users) {
             userIds.add(u.Id);
+            userById.put(u.Id, u);
         }
 
         List<PermissionSetAssignment> assignments = [
-            SELECT Id, AssigneeId, Assignee.Username
+            SELECT Id, AssigneeId, Assignee.Username, Assignee.Name, Assignee.Email
             FROM PermissionSetAssignment
             WHERE PermissionSetId = :psId AND AssigneeId IN :userIds
         ];
@@ -86,16 +88,25 @@ public with sharing class DriftwatchRemediationService {
             Database.DeleteResult dr = results[i];
             PermissionSetAssignment psa = assignments[i];
             if (dr.isSuccess()) {
-                revokedUsers.add(psa.Assignee != null ? psa.Assignee.Username : String.valueOf(psa.AssigneeId));
+                // Format: "User Name (email)"
+                String userName = psa.Assignee != null && psa.Assignee.Name != null 
+                    ? psa.Assignee.Name 
+                    : 'Unknown User';
+                String userEmail = psa.Assignee != null && psa.Assignee.Email != null 
+                    ? psa.Assignee.Email 
+                    : (psa.Assignee != null ? psa.Assignee.Username : 'unknown');
+                revokedUsers.add(userName + ' (' + userEmail + ')');
             } else {
                 String errMsg = dr.getErrors().isEmpty() ? 'Unknown error' : dr.getErrors()[0].getMessage();
-                errors.add('Failed for ' + psa.AssigneeId + ': ' + errMsg);
+                User u = userById.get(psa.AssigneeId);
+                String userDisplay = u != null ? u.Name + ' (' + u.Email + ')' : String.valueOf(psa.AssigneeId);
+                errors.add('Failed for ' + userDisplay + ': ' + errMsg);
             }
         }
 
         String log = '';
         if (!revokedUsers.isEmpty()) {
-            log += 'Revoked "' + principal + '" from: ' + String.join(revokedUsers, ', ') + '.';
+            log += 'Revoked Permission Set: ' + principal + ' from: ' + String.join(revokedUsers, ', ') + '.';
         }
         if (!errors.isEmpty()) {
             log += (log != '' ? ' ' : '') + 'Errors: ' + String.join(errors, '; ');

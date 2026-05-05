@@ -84,13 +84,26 @@ function enrichViolation(v) {
     else if (obj)    scopePart = `${obj} (object)`;
     else             scopePart = 'Org-wide / system';
 
+    // Determine principal type from Technical_Cause__c
+    const cause = nz(v.Technical_Cause__c);
+    let principalType = null;
+    let principalPrefix = '';
+    
+    if (cause.includes('via Profile:')) {
+        principalType = 'Profile';
+        principalPrefix = 'Profile: ';
+    } else if (cause.includes('via Permission Set:')) {
+        principalType = 'PermissionSet';
+        principalPrefix = 'Permission Set: ';
+    }
+
     let cardWhatLine = '';
     if (forbidden && forbidden.toUpperCase().startsWith('MAX_PERMISSION_SETS:')) {
         const cap = forbidden.slice('MAX_PERMISSION_SETS:'.length).trim() || '?';
         const uc  = userCount != null ? String(userCount) : '?';
         cardWhatLine = `${principal} exceeds the limit of ${cap} permission set assignment(s) — currently has ${uc}.`;
     } else if (forbidden && principal) {
-        cardWhatLine = `${forbidden} is enabled via ${principal}`;
+        cardWhatLine = `${forbidden} is enabled via ${principalPrefix}${principal}`;
         if (obj && fld) {
             cardWhatLine += ` for ${obj} and ${fld}`;
         } else if (obj) {
@@ -145,7 +158,6 @@ function enrichViolation(v) {
 
     const profileChipResult = makeChips(principal);
     let cardPrincipalLabel = 'Offending Principal';
-    let principalType = null;
 
     const cardProfileChipItems = profileChipResult.chips.map((label, idx) => ({
         key: `${v.Id}-pc-${idx}`, label, principalType
@@ -549,16 +561,18 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
     handleRemediateConfirm() {
         this.isRemediating = true;
         remediateViolation({ violationId: this.selectedViolation.Id })
-            .then((log) => {
-                const success = log && log.startsWith('Revoked');
+            .then((message) => {
                 this.dispatchEvent(new ShowToastEvent({
-                    title: success ? 'Remediation complete' : 'Remediation issue',
-                    message: log || 'Remediation attempted.',
-                    variant: success ? 'success' : 'warning'
+                    title: 'Remediation Started',
+                    message: message || 'Remediation is being applied. Refresh the page in a few moments to see the results.',
+                    variant: 'info'
                 }));
                 this.handleRemediateModalClose();
-                refreshApex(this.wiredViolationsResult);
-                this.dispatchEvent(new CustomEvent('violationupdated'));
+                // Refresh after a short delay to give the async process time to complete
+                setTimeout(() => {
+                    refreshApex(this.wiredViolationsResult);
+                    this.dispatchEvent(new CustomEvent('violationupdated'));
+                }, 3000);
             })
             .catch((error) => {
                 this.dispatchEvent(new ShowToastEvent({ title: 'Remediation failed', message: error.body ? error.body.message : 'An error occurred.', variant: 'error' }));

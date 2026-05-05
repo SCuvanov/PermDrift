@@ -334,6 +334,36 @@
         <type>Facet</type>
     </flexiPageRegions>
     <flexiPageRegions>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Remediation_Log__c</fieldItem>
+                <identifier>RecordRemediation_Log_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Remediation_Status__c</fieldItem>
+                <identifier>RecordRemediation_Status_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
+        <itemInstances>
+            <fieldInstance>
+                <fieldInstanceProperties>
+                    <name>uiBehavior</name>
+                    <value>none</value>
+                </fieldInstanceProperties>
+                <fieldItem>Record.Remediated_At__c</fieldItem>
+                <identifier>RecordRemediated_At_cField</identifier>
+            </fieldInstance>
+        </itemInstances>
         <name>Facet-9ae9984d-0754-4d75-a203-8ec5bb582df3</name>
         <type>Facet</type>
     </flexiPageRegions>
@@ -498,7 +528,7 @@
                 </componentInstanceProperties>
                 <componentInstanceProperties>
                     <name>label</name>
-                    <value>Resolution</value>
+                    <value>Resolution and Remediation</value>
                 </componentInstanceProperties>
                 <componentName>flexipage:fieldSection</componentName>
                 <identifier>flexipage_fieldSection5</identifier>
