@@ -1,198 +1,198 @@
-﻿<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>
 <Profile xmlns="http://soap.sforce.com/2006/04/metadata">
     <applicationVisibilities>
-        <application>Driftwatch</application>
+        <application>PermDrift</application>
         <default>false</default>
         <visible>false</visible>
     </applicationVisibilities>
     <classAccesses>
-        <apexClass>DriftwatchAdminController</apexClass>
+        <apexClass>PermDriftAdminController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchAdminControllerTest</apexClass>
+        <apexClass>PermDriftAdminControllerTest</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchAPIController</apexClass>
+        <apexClass>PermDriftAPIController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchAPIControllerTest</apexClass>
+        <apexClass>PermDriftAPIControllerTest</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchLWCController</apexClass>
+        <apexClass>PermDriftLWCController</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchLWCControllerTest</apexClass>
+        <apexClass>PermDriftLWCControllerTest</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchRuleEngine</apexClass>
+        <apexClass>PermDriftRuleEngine</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchRuleEngineTest</apexClass>
+        <apexClass>PermDriftRuleEngineTest</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchRuleEvaluator</apexClass>
+        <apexClass>PermDriftRuleEvaluator</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchRuleEvaluatorTest</apexClass>
+        <apexClass>PermDriftRuleEvaluatorTest</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchScheduler</apexClass>
+        <apexClass>PermDriftScheduler</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchSchedulerTest</apexClass>
+        <apexClass>PermDriftSchedulerTest</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchScanNotification</apexClass>
+        <apexClass>PermDriftScanNotification</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchScanNotificationTest</apexClass>
+        <apexClass>PermDriftScanNotificationTest</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchSchedulingService</apexClass>
+        <apexClass>PermDriftSchedulingService</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <classAccesses>
-        <apexClass>DriftwatchTestUtility</apexClass>
+        <apexClass>PermDriftTestUtility</apexClass>
         <enabled>true</enabled>
     </classAccesses>
     <custom>false</custom>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Detected_At__c</field>
+        <field>PermDrift_Compliance_Violation__c.Detected_At__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Field_API_Name__c</field>
+        <field>PermDrift_Compliance_Violation__c.Field_API_Name__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Framework__c</field>
+        <field>PermDrift_Compliance_Violation__c.Framework__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Impacted_Users__c</field>
+        <field>PermDrift_Compliance_Violation__c.Impacted_Users__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Object_API_Name__c</field>
+        <field>PermDrift_Compliance_Violation__c.Object_API_Name__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Offending_Principal__c</field>
+        <field>PermDrift_Compliance_Violation__c.Offending_Principal__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Offending_User_Count__c</field>
+        <field>PermDrift_Compliance_Violation__c.Offending_User_Count__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Resolution_Notes__c</field>
+        <field>PermDrift_Compliance_Violation__c.Resolution_Notes__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Compliance_Rule_Name__c</field>
+        <field>PermDrift_Compliance_Violation__c.Compliance_Rule_Name__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Compliance_Rule__c</field>
+        <field>PermDrift_Compliance_Violation__c.Compliance_Rule__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Compliance_Scan__c</field>
+        <field>PermDrift_Compliance_Violation__c.Compliance_Scan__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Compliance_Scan_Run_Id__c</field>
+        <field>PermDrift_Compliance_Violation__c.Compliance_Scan_Run_Id__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Technical_Cause__c</field>
+        <field>PermDrift_Compliance_Violation__c.Technical_Cause__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Severity__c</field>
+        <field>PermDrift_Compliance_Violation__c.Severity__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Violation__c.Status__c</field>
+        <field>PermDrift_Compliance_Violation__c.Status__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Scan__c.Completed_At__c</field>
+        <field>PermDrift_Compliance_Scan__c.Completed_At__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Scan__c.Critical_Violations__c</field>
+        <field>PermDrift_Compliance_Scan__c.Critical_Violations__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Scan__c.Run_Id__c</field>
+        <field>PermDrift_Compliance_Scan__c.Run_Id__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Scan__c.Started_At__c</field>
+        <field>PermDrift_Compliance_Scan__c.Started_At__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Scan__c.Status__c</field>
+        <field>PermDrift_Compliance_Scan__c.Status__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Scan__c.Total_Rules_Evaluated__c</field>
+        <field>PermDrift_Compliance_Scan__c.Total_Rules_Evaluated__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Scan__c.Triggered_By__c</field>
+        <field>PermDrift_Compliance_Scan__c.Triggered_By__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
-        <field>Driftwatch_Compliance_Scan__c.Warning_Violations__c</field>
+        <field>PermDrift_Compliance_Scan__c.Warning_Violations__c</field>
         <readable>false</readable>
     </fieldPermissions>
     <layoutAssignments>
-        <layout>Driftwatch_Compliance_Rule__c-Compliance Rule Layout</layout>
+        <layout>PermDrift_Compliance_Rule__c-Compliance Rule Layout</layout>
     </layoutAssignments>
     <layoutAssignments>
-        <layout>Driftwatch_Compliance_Violation__c-Compliance Violation Layout</layout>
+        <layout>PermDrift_Compliance_Violation__c-Compliance Violation Layout</layout>
     </layoutAssignments>
     <layoutAssignments>
-        <layout>Driftwatch_Compliance_Scan__c-Compliance Scan Layout</layout>
+        <layout>PermDrift_Compliance_Scan__c-Compliance Scan Layout</layout>
     </layoutAssignments>
     <objectPermissions>
         <allowCreate>true</allowCreate>
@@ -200,7 +200,7 @@
         <allowEdit>true</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>true</modifyAllRecords>
-        <object>Driftwatch_Compliance_Rule__c</object>
+        <object>PermDrift_Compliance_Rule__c</object>
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <objectPermissions>
@@ -209,7 +209,7 @@
         <allowEdit>true</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>true</modifyAllRecords>
-        <object>Driftwatch_Compliance_Violation__c</object>
+        <object>PermDrift_Compliance_Violation__c</object>
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <objectPermissions>
@@ -218,39 +218,39 @@
         <allowEdit>true</allowEdit>
         <allowRead>true</allowRead>
         <modifyAllRecords>true</modifyAllRecords>
-        <object>Driftwatch_Compliance_Scan__c</object>
+        <object>PermDrift_Compliance_Scan__c</object>
         <viewAllRecords>true</viewAllRecords>
     </objectPermissions>
     <tabVisibilities>
-        <tab>Driftwatch_Compliance_Violation__c</tab>
+        <tab>PermDrift_Compliance_Violation__c</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>
     <tabVisibilities>
-        <tab>Driftwatch_Admin</tab>
+        <tab>PermDrift_Admin</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>
     <tabVisibilities>
-        <tab>Driftwatch_Compliance_Rule__c</tab>
+        <tab>PermDrift_Compliance_Rule__c</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>
     <tabVisibilities>
-        <tab>Driftwatch_Dashboard</tab>
+        <tab>PermDrift_Dashboard</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>
     <tabVisibilities>
-        <tab>Driftwatch_Permission_Explorer</tab>
+        <tab>PermDrift_Permission_Explorer</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>
     <tabVisibilities>
-        <tab>Driftwatch_Rule_Manager</tab>
+        <tab>PermDrift_Rule_Manager</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>
     <tabVisibilities>
-        <tab>Driftwatch_Scan_History</tab>
+        <tab>PermDrift_Scan_History</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>
     <tabVisibilities>
-        <tab>Driftwatch_Violations</tab>
+        <tab>PermDrift_Violations</tab>
         <visibility>Hidden</visibility>
     </tabVisibilities>
     <userLicense>Salesforce</userLicense>

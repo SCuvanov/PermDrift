@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>PermDrift — Logo Concepts</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<style>
+  html,body{margin:0;padding:0;height:100%;background:#f0eee9}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+  .wordmark{
+    font-family: ui-sans-serif, system-ui, "Inter", "Helvetica Neue", sans-serif;
+    font-weight:600; letter-spacing:-0.02em; color:#0B1F3A;
+  }
+  .wordmark .drift{color:#0B1F3A}
+  .checker{
+    background-image:
+      linear-gradient(45deg, #ECE7DA 25%, transparent 25%),
+      linear-gradient(-45deg, #ECE7DA 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #ECE7DA 75%),
+      linear-gradient(-45deg, transparent 75%, #ECE7DA 75%);
+    background-size: 14px 14px;
+    background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+  }
+  .panel-light{background:#FFFFFF}
+  .panel-dark{background:#0B1F3A}
+  .panel-dark .wordmark{color:#fff}
+  .meta{
+    font-family: ui-monospace,"JetBrains Mono",Menlo,monospace;
+    font-size:10px; color:#6B7280; letter-spacing:.12em; text-transform:uppercase;
+  }
+  .row{display:flex; align-items:center; justify-content:center; gap:18px}
+  .col{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px}
+  .pad{padding:24px}
+  .stack{display:flex; flex-direction:column; gap:18px; padding:20px}
+  .tile{display:flex; align-items:center; justify-content:center; flex:1}
+  .divider{height:1px; background:#E5E0D5; width:100%}
+  .divider-v{width:1px; background:rgba(255,255,255,.12); align-self:stretch}
+  .divider-vl{width:1px; background:#E5E0D5; align-self:stretch}
+  .favbar{display:flex; align-items:center; gap:16px; padding:12px 16px; border-bottom:1px solid #E5E0D5}
+  .browser{
+    background:#fff; border:1px solid #E5E0D5; border-radius:8px; overflow:hidden;
+    width:100%; height:100%; display:flex; flex-direction:column;
+  }
+  .browser .chrome{display:flex; align-items:center; gap:8px; padding:10px 12px; background:#F4F1EA; border-bottom:1px solid #E5E0D5}
+  .browser .dot{width:10px; height:10px; border-radius:999px; background:#D1CDC1}
+  .browser .url{flex:1; height:24px; background:#fff; border:1px solid #E5E0D5; border-radius:5px; display:flex; align-items:center; padding:0 10px; gap:8px; font-family:ui-monospace,monospace; font-size:11px; color:#6B7280}
+  .browser .body{flex:1; padding:24px; display:flex; align-items:center; justify-content:center}
+  .applet{
+    width:120px; height:120px; border-radius:26px;
+    background:linear-gradient(180deg,#FFFFFF 0%,#F4F1EA 100%);
+    box-shadow:0 8px 24px rgba(11,31,58,.12), inset 0 0 0 1px rgba(11,31,58,.06);
+    display:flex; align-items:center; justify-content:center;
+  }
+  .applet.dark{background:linear-gradient(180deg,#142a4a 0%,#0B1F3A 100%); box-shadow:0 8px 24px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08)}
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel" src="marks.jsx"></script>
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel">
+const { MarkRadar, MarkPulse, MarkRings, MarkShift, MarkMonogram, MarkDelta } = window.PD_MARKS;
+const NAVY = '#0B1F3A', AMBER = '#F59E0B';
+
+// One artboard's contents: hero mark + sizes strip + favicon mock + app icon
+function ConceptBoard({ Mark, accent = AMBER }) {
+  return (
+    <div style={{display:'flex', flexDirection:'column', height:'100%', background:'#fff'}}>
+      {/* HERO — mark on transparent (checker) */}
+      <div className="checker" style={{flex:'1 1 280px', display:'flex', alignItems:'center', justifyContent:'center', padding:24, position:'relative'}}>
+        <Mark size={220} color={NAVY} accent={accent}/>
+        <div className="meta" style={{position:'absolute', top:10, left:14}}>Mark · transparent</div>
+      </div>
+
+      <div className="divider"/>
+
+      {/* DARK BG — mark on navy */}
+      <div className="panel-dark" style={{flex:'0 0 160px', display:'flex', alignItems:'center', justifyContent:'center', position:'relative'}}>
+        <Mark size={120} color="#FFFFFF" accent={accent}/>
+        <div className="meta" style={{position:'absolute', top:10, left:14, color:'rgba(255,255,255,.5)'}}>On navy</div>
+      </div>
+
+      <div className="divider"/>
+
+      {/* SIZES — favicon → app */}
+      <div className="row" style={{padding:'20px 16px', gap:28, justifyContent:'space-between'}}>
+        <div className="col">
+          <Mark size={16} color={NAVY} accent={accent}/>
+          <div className="meta">16</div>
+        </div>
+        <div className="col">
+          <Mark size={32} color={NAVY} accent={accent}/>
+          <div className="meta">32</div>
+        </div>
+        <div className="col">
+          <Mark size={48} color={NAVY} accent={accent}/>
+          <div className="meta">48</div>
+        </div>
+        <div className="col">
+          <Mark size={64} color={NAVY} accent={accent}/>
+          <div className="meta">64</div>
+        </div>
+      </div>
+
+      <div className="divider"/>
+
+      {/* IN CONTEXT — browser tab + app icon */}
+      <div style={{display:'flex', gap:14, padding:16, alignItems:'stretch'}}>
+        <div style={{flex:'1 1 0', minWidth:0}}>
+          <div className="browser">
+            <div className="chrome">
+              <div className="dot"/><div className="dot"/><div className="dot"/>
+              <div className="url">
+                <Mark size={14} color={NAVY} accent={accent}/>
+                <span>permdrift.app</span>
+              </div>
+            </div>
+            <div className="body">
+              <div style={{display:'flex', alignItems:'center', gap:12}}>
+                <Mark size={36} color={NAVY} accent={accent}/>
+                <div className="wordmark" style={{fontSize:24}}>PermDrift</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style={{flex:'0 0 140px', display:'flex', alignItems:'center', justifyContent:'center'}}>
+          <div className="applet">
+            <Mark size={72} color={NAVY} accent={accent}/>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const CONCEPTS = [
+  { id:'radar',    label:'01 · Radar Sweep',     Mark: MarkRadar,    note:'Concentric scan rings + sweep arm. Drift dot has shifted off its expected ring.' },
+  { id:'pulse',    label:'02 · Pulse',           Mark: MarkPulse,    note:'Heartbeat-style waveform. The amber spike is the anomaly in an otherwise steady signal.' },
+  { id:'rings',    label:'03 · Perimeter',       Mark: MarkRings,    note:'Three permission perimeters with a deliberate gap. Drift dot escapes through the breach.' },
+  { id:'shift',    label:'04 · Drift Grid',      Mark: MarkShift,    note:'Permission tiles in a grid; one has shifted out of its expected slot. Most literal of the set.' },
+  { id:'monogram', label:'05 · PD Monogram',     Mark: MarkMonogram, note:'Interlocked P+D inside a rounded enclosure. The D has a drift gap with an amber pin.' },
+  { id:'delta',    label:'06 · Surveyor Delta',  Mark: MarkDelta,    note:'Surveyor crosshair + amber delta arrow. Reads as measurement / change-detection.' },
+];
+
+function App(){
+  return (
+    <DesignCanvas>
+      <DCSection
+        id="concepts"
+        title="PermDrift — Mark Concepts"
+        subtitle="Six directions · navy #0B1F3A + amber #F59E0B · transparent backgrounds"
+      >
+        {CONCEPTS.map(c => (
+          <DCArtboard key={c.id} id={c.id} label={c.label} width={420} height={760}>
+            <ConceptBoard Mark={c.Mark}/>
+          </DCArtboard>
+        ))}
+      </DCSection>
+
+      <DCSection
+        id="notes"
+        title="Concept Notes"
+        subtitle="Quick reasoning per direction"
+      >
+        {CONCEPTS.map(c => (
+          <DCArtboard key={c.id+'-n'} id={c.id+'-n'} label={c.label} width={320} height={220}>
+            <div style={{padding:24, height:'100%', background:'#fff', display:'flex', flexDirection:'column', gap:16}}>
+              <div style={{display:'flex', alignItems:'center', gap:14}}>
+                <c.Mark size={48} color={NAVY} accent={AMBER}/>
+                <div className="wordmark" style={{fontSize:20}}>PermDrift</div>
+              </div>
+              <div style={{fontSize:13, lineHeight:1.55, color:'#374151'}}>{c.note}</div>
+            </div>
+          </DCArtboard>
+        ))}
+      </DCSection>
+    </DesignCanvas>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

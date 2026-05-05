@@ -1,0 +1,227 @@
+<template>
+    <c-permdrift-page-header icon-name="utility:snapshot_alt" label="Baseline Manager" icon-color="#2e844a"></c-permdrift-page-header>
+
+    <div class="dw-page">
+
+        <!-- Header action row -->
+        <div class="bl-toolbar">
+            <div class="bl-toolbar__left">
+                <span class="bl-toolbar__count" lwc:if={hasBaselines}>{baselines.length} baseline(s)</span>
+            </div>
+            <div class="bl-toolbar__actions">
+                <template lwc:if={activeDiffId}>
+                    <button class="dw-btn" onclick={handleClearDiff}>
+                        <lightning-icon icon-name="utility:close" size="x-small"></lightning-icon>
+                        Clear Diff
+                    </button>
+                </template>
+                <button class="dw-btn dw-btn--brand" onclick={handleOpenNewModal}>
+                    <lightning-icon icon-name="utility:add" size="x-small" variant="inverse"></lightning-icon>
+                    Create Baseline
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading -->
+        <template lwc:if={isLoading}>
+            <lightning-spinner alternative-text="Loading..." size="medium"></lightning-spinner>
+        </template>
+
+        <!-- Diff result panel -->
+        <template lwc:if={diffResult}>
+            <div class="dw-card bl-diff-panel">
+                <div class="bl-diff-header">
+                    <div class="bl-diff-header__left">
+                        <lightning-icon icon-name="utility:comparison" size="small"></lightning-icon>
+                        <span class="bl-diff-header__title">Diff vs. "{diffResult.baselineName}"</span>
+                        <span class="bl-diff-header__date">
+                            Taken <lightning-formatted-date-time
+                                value={diffResult.baselineDate}
+                                year="numeric" month="short" day="2-digit"
+                                hour="2-digit" minute="2-digit">
+                            </lightning-formatted-date-time>
+                        </span>
+                    </div>
+                    <div class="bl-diff-stats">
+                        <span class="bl-diff-stat bl-diff-stat--new">{diffResult.newCount} new</span>
+                        <span class="bl-diff-stat bl-diff-stat--resolved">{diffResult.resolvedCount} resolved</span>
+                    </div>
+                </div>
+
+                <div class="bl-diff-body">
+                    <!-- New violations since baseline -->
+                    <template lwc:if={hasNewViolations}>
+                        <h4 class="bl-diff-section-title bl-diff-section-title--new">
+                            <lightning-icon icon-name="utility:trending_up" size="x-small"></lightning-icon>
+                            New since baseline ({diffResult.newCount})
+                        </h4>
+                        <table class="bl-diff-table">
+                            <thead>
+                                <tr>
+                                    <th>Rule</th>
+                                    <th>Principal</th>
+                                    <th>Severity</th>
+                                    <th>Framework</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={diffResult.newViolations} for:item="row">
+                                    <tr key={row.fingerprint} class="bl-diff-row bl-diff-row--new">
+                                        <td class="bl-diff-td--rule">{row.ruleName}</td>
+                                        <td>{row.principal}</td>
+                                        <td>
+                                            <span class={row.sevClass}>{row.severity}</span>
+                                        </td>
+                                        <td>{row.framework}</td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </template>
+
+                    <!-- Resolved since baseline -->
+                    <template lwc:if={hasResolvedViolations}>
+                        <h4 class="bl-diff-section-title bl-diff-section-title--resolved">
+                            <lightning-icon icon-name="utility:check" size="x-small"></lightning-icon>
+                            Resolved since baseline ({diffResult.resolvedCount})
+                        </h4>
+                        <table class="bl-diff-table">
+                            <thead>
+                                <tr>
+                                    <th>Rule</th>
+                                    <th>Principal</th>
+                                    <th>Severity</th>
+                                    <th>Framework</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template for:each={diffResult.resolvedViolations} for:item="row">
+                                    <tr key={row.fingerprint} class="bl-diff-row bl-diff-row--resolved">
+                                        <td class="bl-diff-td--rule">{row.ruleName}</td>
+                                        <td>{row.principal}</td>
+                                        <td>
+                                            <span class={row.sevClass}>{row.severity}</span>
+                                        </td>
+                                        <td>{row.framework}</td>
+                                    </tr>
+                                </template>
+                            </tbody>
+                        </table>
+                    </template>
+
+                    <template lwc:if={diffIsClean}>
+                        <div class="bl-diff-clean">
+                            <lightning-icon icon-name="utility:check" size="medium" variant="success"></lightning-icon>
+                            <p>No drift detected — current violations exactly match the baseline.</p>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+
+        <!-- Baselines list -->
+        <template lwc:if={hasBaselines}>
+            <div class="dw-card">
+                <div class="dw-card__header">
+                    <span class="dw-card__title">Saved Baselines</span>
+                </div>
+                <template for:each={baselines} for:item="bl">
+                    <div key={bl.id} class={bl.rowClass}>
+                        <div class="bl-row__left">
+                            <div class="bl-row__name-group">
+                                <span class="bl-row__name">{bl.name}</span>
+                                <template lwc:if={bl.isActive}>
+                                    <span class="bl-badge bl-badge--active">Active</span>
+                                </template>
+                            </div>
+                            <template lwc:if={bl.description}>
+                                <span class="bl-row__desc">{bl.description}</span>
+                            </template>
+                            <div class="bl-row__meta">
+                                <span>{bl.violationCount} violations at snapshot</span>
+                                <span>&bull;</span>
+                                <span>By {bl.createdByName}</span>
+                                <span>&bull;</span>
+                                <lightning-formatted-date-time
+                                    value={bl.snapshotDate}
+                                    year="numeric" month="short" day="2-digit"
+                                    hour="2-digit" minute="2-digit">
+                                </lightning-formatted-date-time>
+                            </div>
+                        </div>
+                        <div class="bl-row__actions">
+                            <button class="dw-btn dw-btn--sm"
+                                    data-id={bl.id}
+                                    data-name={bl.name}
+                                    onclick={handleCompare}
+                                    title="Compare current violations to this baseline">
+                                Compare
+                            </button>
+                            <button class="dw-btn dw-btn--sm dw-btn--danger"
+                                    data-id={bl.id}
+                                    data-name={bl.name}
+                                    onclick={handleDelete}
+                                    title="Delete this baseline">
+                                Delete
+                            </button>
+                        </div>
+                    </div>
+                </template>
+            </div>
+        </template>
+
+        <!-- Empty state -->
+        <template lwc:else>
+            <template lwc:if={isLoading}></template>
+            <template lwc:else>
+                <div class="dw-empty-state">
+                    <lightning-icon icon-name="utility:snapshot_alt" size="large"></lightning-icon>
+                    <p class="dw-empty-state__title">No Baselines Yet</p>
+                    <p class="dw-empty-state__body">
+                        Create a baseline to snapshot current open violations.
+                        Future scans can be compared against it to show drift.
+                    </p>
+                    <button class="dw-btn dw-btn--brand" onclick={handleOpenNewModal}>Create First Baseline</button>
+                </div>
+            </template>
+        </template>
+    </div>
+
+    <!-- Create Baseline Modal -->
+    <template lwc:if={isModalOpen}>
+        <div class="dw-modal-overlay" onclick={handleModalClose}>
+            <div class="dw-modal" onclick={stopProp} role="dialog" aria-modal="true" aria-labelledby="bl-modal-title">
+                <div class="dw-modal__header">
+                    <h2 class="dw-modal__title" id="bl-modal-title">Create Baseline</h2>
+                    <button class="dw-modal__close" aria-label="Close" onclick={handleModalClose}>&times;</button>
+                </div>
+                <div class="dw-modal__body">
+                    <p class="dw-modal__hint">
+                        A snapshot of all currently <strong>open</strong> violations will be saved.
+                        Any previously active baseline will be deactivated.
+                    </p>
+                    <label class="dw-modal__notes-label" for="bl-name">Baseline Name</label>
+                    <input id="bl-name"
+                           type="text"
+                           class="dw-modal__text-input"
+                           placeholder="e.g. Pre-Release 2026-Q2"
+                           value={newBaselineName}
+                           onchange={handleNameChange} />
+                    <label class="dw-modal__notes-label" for="bl-desc">Description (optional)</label>
+                    <textarea id="bl-desc"
+                              class="dw-modal__notes"
+                              placeholder="Context for this baseline snapshot..."
+                              onchange={handleDescChange}>{newBaselineDesc}</textarea>
+                </div>
+                <div class="dw-modal__footer">
+                    <button class="dw-btn" onclick={handleModalClose}>Cancel</button>
+                    <button class="dw-btn dw-btn--brand"
+                            onclick={handleCreateBaseline}
+                            disabled={isSaving}>
+                        Create Baseline
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+</template>

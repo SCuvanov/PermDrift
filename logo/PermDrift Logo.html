@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>PermDrift — Logo</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="icon" type="image/svg+xml" href="permdrift-mark.svg"/>
+<style>
+  :root{
+    --brand:#0176D3;
+    --brand-deep:#032D60;
+    --ink:#032D60;
+    --bg:#F4F1EA;
+    --panel:#FFFFFF;
+    --rule:#E5E0D5;
+    --muted:#6B7280;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family: ui-sans-serif, system-ui, -apple-system, "Inter", "Helvetica Neue", Arial, sans-serif;
+    background:var(--bg);
+    color:var(--ink);
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:56px 32px 96px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:32px;border-bottom:1px solid var(--rule);padding-bottom:24px;margin-bottom:40px}
+  .eyebrow{font-family: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, monospace; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted)}
+  h1{font-size:40px; font-weight:600; letter-spacing:-0.02em; margin:6px 0 0}
+  .meta{font-family: ui-monospace, "JetBrains Mono", monospace; font-size:11px; color:var(--muted); text-align:right; line-height:1.7}
+  .meta b{color:var(--ink); font-weight:600}
+
+  .grid{display:grid; grid-template-columns: 1.4fr 1fr; gap:24px}
+  .panel{background:var(--panel); border:1px solid var(--rule); border-radius:6px; padding:32px}
+  .panel.dark{background:var(--brand-deep); border-color:var(--brand-deep)}
+  .panel.dark .label{color:rgba(255,255,255,.55)}
+  .label{font-family: ui-monospace, monospace; font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); margin-bottom:18px; display:flex; justify-content:space-between}
+
+  .hero{display:flex; align-items:center; justify-content:center; min-height:340px}
+  .hero svg{width:240px; height:240px}
+
+  .row{display:grid; grid-template-columns: repeat(4, 1fr); gap:16px; margin-top:24px}
+  .size-cell{background:var(--panel); border:1px solid var(--rule); border-radius:6px; padding:24px 16px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; gap:14px; min-height:180px}
+  .size-cell .px{font-family: ui-monospace, monospace; font-size:10px; color:var(--muted)}
+  .size-cell .name{font-size:12px; font-weight:600}
+
+  .checker{
+    background-image:
+      linear-gradient(45deg, #ECE7DA 25%, transparent 25%),
+      linear-gradient(-45deg, #ECE7DA 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #ECE7DA 75%),
+      linear-gradient(-45deg, transparent 75%, #ECE7DA 75%);
+    background-size: 14px 14px;
+    background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+  }
+
+  .construction{display:grid; grid-template-columns:1fr 1fr; gap:0; align-items:stretch}
+  .construction > div{padding:24px}
+  .construction > div + div{border-left:1px solid var(--rule)}
+  .construction svg{width:100%; height:auto; max-width:260px; display:block; margin:0 auto}
+
+  .swatches{display:flex; gap:14px; flex-wrap:wrap; margin-top:8px}
+  .sw{display:flex; align-items:center; gap:10px; font-family: ui-monospace, monospace; font-size:11px; color:var(--muted)}
+  .chip{width:22px; height:22px; border-radius:4px; border:1px solid rgba(0,0,0,.08)}
+
+  .actions{display:flex; gap:10px; margin-top:28px; flex-wrap:wrap}
+  .btn{
+    appearance:none; border:1px solid var(--ink); background:var(--ink); color:#fff;
+    padding:10px 16px; border-radius:4px; font-size:13px; font-weight:500; cursor:pointer;
+    font-family:inherit; letter-spacing:.01em; text-decoration:none; display:inline-block;
+  }
+  .btn.ghost{background:transparent; color:var(--ink)}
+  .btn:hover{opacity:.9}
+
+  footer{margin-top:48px; padding-top:24px; border-top:1px solid var(--rule); display:flex; justify-content:space-between; font-family: ui-monospace, monospace; font-size:11px; color:var(--muted)}
+
+  .files{display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:14px; font-family:ui-monospace,monospace; font-size:11px}
+  .files a{color:var(--ink); text-decoration:none; padding:8px 12px; border:1px solid var(--rule); border-radius:4px; background:#fff; display:flex; justify-content:space-between; gap:12px}
+  .files a:hover{border-color:var(--ink)}
+  .files a span{color:var(--muted)}
+
+  @media (max-width:860px){
+    .grid{grid-template-columns:1fr}
+    .row{grid-template-columns:repeat(2,1fr)}
+    .construction{grid-template-columns:1fr}
+    .construction > div + div{border-left:0; border-top:1px solid var(--rule)}
+    .files{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">Brand · Identity · v3</div>
+      <h1>PermDrift</h1>
+    </div>
+    <div class="meta">
+      <div><b>Mark</b> · radar sweep + drift indicator</div>
+      <div><b>Palette</b> · Salesforce blue #0176D3 / amber #F59E0B</div>
+      <div><b>Format</b> · SVG, PNG (transparent)</div>
+    </div>
+  </header>
+
+  <section class="grid">
+    <div class="panel checker">
+      <div class="label"><span>Primary mark</span><span>transparent · 240px</span></div>
+      <div class="hero" id="hero-light"></div>
+    </div>
+    <div class="panel dark">
+      <div class="label"><span>On brand</span><span>240px</span></div>
+      <div class="hero" id="hero-dark"></div>
+    </div>
+  </section>
+
+  <div class="label" style="margin-top:48px; margin-bottom:14px">Sizes</div>
+  <div class="row">
+    <div class="size-cell checker">
+      <div class="size-slot" data-size="16"></div>
+      <div><div class="name" style="text-align:center">Favicon</div><div class="px">16 × 16</div></div>
+    </div>
+    <div class="size-cell checker">
+      <div class="size-slot" data-size="32"></div>
+      <div><div class="name" style="text-align:center">Favicon @2x</div><div class="px">32 × 32</div></div>
+    </div>
+    <div class="size-cell checker">
+      <div class="size-slot" data-size="64"></div>
+      <div><div class="name" style="text-align:center">UI Icon</div><div class="px">64 × 64</div></div>
+    </div>
+    <div class="size-cell checker">
+      <div class="size-slot" data-size="128"></div>
+      <div><div class="name" style="text-align:center">App Icon</div><div class="px">128 × 128</div></div>
+    </div>
+  </div>
+
+  <section class="panel" style="margin-top:24px; padding:0">
+    <div class="construction">
+      <div>
+        <div class="label"><span>Construction</span><span>64-unit grid</span></div>
+        <div id="construction"></div>
+      </div>
+      <div>
+        <div class="label"><span>Palette</span><span>2 tokens</span></div>
+        <div class="swatches">
+          <div class="sw"><div class="chip" style="background:#0176D3"></div> Cloud Blue · #0176D3</div>
+          <div class="sw"><div class="chip" style="background:#032D60"></div> Deep Blue · #032D60</div>
+          <div class="sw"><div class="chip" style="background:#F59E0B"></div> Amber · #F59E0B</div>
+        </div>
+        <div class="label" style="margin-top:28px"><span>Concept</span></div>
+        <p style="margin:0; font-size:14px; line-height:1.6; color:#374151; max-width:42ch">
+          Concentric rings represent the permission model being scanned. The radar arm sweeps the
+          surface; a faint ghost marker shows the expected state, while the amber dot — drifted
+          off-ring — signals a permission that has changed.
+        </p>
+
+        <div class="label" style="margin-top:28px"><span>Files</span></div>
+        <div class="files">
+          <a href="permdrift-mark.svg" download>permdrift-mark.svg <span>vector</span></a>
+          <a href="permdrift-mark-white.svg" download>permdrift-mark-white.svg <span>vector</span></a>
+          <a href="permdrift-mark-1024.png" download>permdrift-mark-1024.png <span>1024 px</span></a>
+          <a href="permdrift-mark-512.png" download>permdrift-mark-512.png <span>512 px</span></a>
+          <a href="permdrift-mark-256.png" download>permdrift-mark-256.png <span>256 px</span></a>
+          <a href="permdrift-mark-128.png" download>permdrift-mark-128.png <span>128 px</span></a>
+          <a href="permdrift-mark-64.png" download>permdrift-mark-64.png <span>64 px</span></a>
+          <a href="permdrift-mark-32.png" download>permdrift-mark-32.png <span>32 px favicon</span></a>
+          <a href="permdrift-mark-16.png" download>permdrift-mark-16.png <span>16 px favicon</span></a>
+          <a href="permdrift-mark-white-1024.png" download>permdrift-mark-white-1024.png <span>1024 px white</span></a>
+          <a href="permdrift-mark-white-512.png" download>permdrift-mark-white-512.png <span>512 px white</span></a>
+          <a href="permdrift-mark-white-256.png" download>permdrift-mark-white-256.png <span>256 px white</span></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="label" style="margin-top:48px; margin-bottom:14px">Salesforce App Assets · Navy</div>
+  <div class="row" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="size-cell checker">
+      <img src="salesforce/permdrift-tab-60.png" width="60" height="60" alt="Tab icon"/>
+      <div><div class="name" style="text-align:center">Tab Icon</div><div class="px">60 × 60 · custom object</div></div>
+    </div>
+    <div class="size-cell checker">
+      <img src="salesforce/permdrift-app-128.png" width="128" height="128" alt="App icon"/>
+      <div><div class="name" style="text-align:center">App Icon</div><div class="px">128 × 128 · Lightning / AppExchange tile</div></div>
+    </div>
+    <div class="size-cell checker">
+      <img src="salesforce/permdrift-mobile-1024.png" width="128" height="128" alt="Mobile master"/>
+      <div><div class="name" style="text-align:center">Mobile Master</div><div class="px">1024 × 1024 · App Store</div></div>
+    </div>
+  </div>
+  <div class="row" style="grid-template-columns: 1fr 2fr; margin-top:16px;">
+    <div class="size-cell" style="background:#fff">
+      <img src="salesforce/permdrift-listing-220x132.png" width="220" height="132" alt="Listing logo"/>
+      <div><div class="name" style="text-align:center">Listing Logo</div><div class="px">220 × 132 · AppExchange detail</div></div>
+    </div>
+    <div class="size-cell" style="background:#fff; padding:16px">
+      <img src="salesforce/permdrift-banner-1280x240.png" style="width:100%; height:auto; max-width:560px; border-radius:4px" alt="Banner"/>
+      <div><div class="name" style="text-align:center">Listing Banner</div><div class="px">1280 × 240 · AppExchange marketing</div></div>
+    </div>
+  </div>
+
+  <div class="label" style="margin-top:48px; margin-bottom:14px">Salesforce App Assets · White (for dark backgrounds)</div>
+  <div class="row" style="grid-template-columns: repeat(3, 1fr);">
+    <div class="size-cell" style="background:#032D60">
+      <img src="salesforce/permdrift-tab-60-white.png" width="60" height="60" alt="Tab icon white"/>
+      <div><div class="name" style="text-align:center; color:#fff">Tab Icon</div><div class="px" style="color:rgba(255,255,255,.6)">60 × 60</div></div>
+    </div>
+    <div class="size-cell" style="background:#032D60">
+      <img src="salesforce/permdrift-app-128-white.png" width="128" height="128" alt="App icon white"/>
+      <div><div class="name" style="text-align:center; color:#fff">App Icon</div><div class="px" style="color:rgba(255,255,255,.6)">128 × 128</div></div>
+    </div>
+    <div class="size-cell" style="background:#032D60">
+      <img src="salesforce/permdrift-mobile-1024-white.png" width="128" height="128" alt="Mobile master white"/>
+      <div><div class="name" style="text-align:center; color:#fff">Mobile Master</div><div class="px" style="color:rgba(255,255,255,.6)">1024 × 1024</div></div>
+    </div>
+  </div>
+  <div class="row" style="grid-template-columns: 1fr 2fr; margin-top:16px;">
+    <div class="size-cell" style="background:#032D60">
+      <img src="salesforce/permdrift-listing-220x132-white.png" width="220" height="132" alt="Listing logo white"/>
+      <div><div class="name" style="text-align:center; color:#fff">Listing Logo</div><div class="px" style="color:rgba(255,255,255,.6)">220 × 132 · white</div></div>
+    </div>
+    <div class="size-cell" style="background:#032D60; padding:16px">
+      <img src="salesforce/permdrift-banner-1280x240.png" style="width:100%; height:auto; max-width:560px; border-radius:4px" alt="Banner"/>
+      <div><div class="name" style="text-align:center; color:#fff">Listing Banner</div><div class="px" style="color:rgba(255,255,255,.6)">1280 × 240 · already on deep blue</div></div>
+    </div>
+  </div>
+
+  <section class="panel" style="margin-top:24px">
+    <div class="label"><span>Salesforce files</span><span>download</span></div>
+    <div class="files">
+      <a href="salesforce/permdrift-tab-60.png" download>permdrift-tab-60.png <span>60 px tab</span></a>
+      <a href="salesforce/permdrift-tab-60-white.png" download>permdrift-tab-60-white.png <span>60 px tab · white</span></a>
+      <a href="salesforce/permdrift-app-128.png" download>permdrift-app-128.png <span>128 px app</span></a>
+      <a href="salesforce/permdrift-app-128-white.png" download>permdrift-app-128-white.png <span>128 px app · white</span></a>
+      <a href="salesforce/permdrift-mobile-1024.png" download>permdrift-mobile-1024.png <span>1024 px mobile</span></a>
+      <a href="salesforce/permdrift-mobile-1024-white.png" download>permdrift-mobile-1024-white.png <span>1024 px mobile · white</span></a>
+      <a href="salesforce/permdrift-listing-220x132.png" download>permdrift-listing-220x132.png <span>listing logo</span></a>
+      <a href="salesforce/permdrift-listing-220x132-white.png" download>permdrift-listing-220x132-white.png <span>listing logo · white</span></a>
+      <a href="salesforce/permdrift-banner-1280x240.png" download>permdrift-banner-1280x240.png <span>banner</span></a>
+    </div>
+  </section>
+
+  <footer>
+    <span>PERMDRIFT / IDENTITY V3 · SALESFORCE BLUE</span>
+    <span>Transparent backgrounds throughout</span>
+  </footer>
+</div>
+
+<template id="mark-tpl">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" aria-label="PermDrift">
+  <circle cx="32" cy="32" r="26" stroke="var(--mk,#0176D3)" stroke-width="2"/>
+  <circle cx="32" cy="32" r="18" stroke="var(--mk,#0176D3)" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round" opacity="0.6"/>
+  <circle cx="32" cy="32" r="10" stroke="var(--mk,#0176D3)" stroke-width="2"/>
+  <path d="M32 2 V8 M32 56 V62 M2 32 H8 M56 32 H62" stroke="var(--mk,#0176D3)" stroke-width="2" stroke-linecap="round"/>
+  <path d="M32 32 L52 18" stroke="var(--mk,#0176D3)" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="2.5" fill="var(--mk,#0176D3)"/>
+  <circle cx="46.73" cy="42.73" r="2" fill="none" stroke="var(--mk,#0176D3)" stroke-width="1.5" opacity="0.4"/>
+  <circle cx="50" cy="46" r="3" fill="#F59E0B"/>
+  <circle cx="50" cy="46" r="5.5" fill="none" stroke="#F59E0B" stroke-width="1.25" opacity="0.55"/>
+</svg>
+</template>
+
+<template id="construction-tpl">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <pattern id="grid" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M 4 0 L 0 0 0 4" fill="none" stroke="#E5E0D5" stroke-width="0.25"/>
+    </pattern>
+  </defs>
+  <rect width="64" height="64" fill="url(#grid)"/>
+  <circle cx="32" cy="32" r="30" stroke="#D9CFB8" stroke-width="0.4" stroke-dasharray="1 1"/>
+  <circle cx="32" cy="32" r="26" stroke="#0176D3" stroke-width="2"/>
+  <circle cx="32" cy="32" r="18" stroke="#0176D3" stroke-width="2" stroke-dasharray="2 3" stroke-linecap="round" opacity="0.6"/>
+  <circle cx="32" cy="32" r="10" stroke="#0176D3" stroke-width="2"/>
+  <path d="M32 2 V8 M32 56 V62 M2 32 H8 M56 32 H62" stroke="#0176D3" stroke-width="2" stroke-linecap="round"/>
+  <path d="M32 32 L52 18" stroke="#0176D3" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="32" cy="32" r="2.5" fill="#0176D3"/>
+  <circle cx="46.73" cy="42.73" r="2" fill="none" stroke="#0176D3" stroke-width="1.5" opacity="0.4"/>
+  <circle cx="50" cy="46" r="3" fill="#F59E0B"/>
+  <circle cx="50" cy="46" r="5.5" fill="none" stroke="#F59E0B" stroke-width="1.25" opacity="0.55"/>
+  <line x1="50" y1="46" x2="62" y2="58" stroke="#F59E0B" stroke-width="0.4"/>
+  <text x="44" y="62" font-family="ui-monospace,monospace" font-size="3" fill="#F59E0B">drift</text>
+  <text x="2" y="6" font-family="ui-monospace,monospace" font-size="3" fill="#6B7280">64u</text>
+</svg>
+</template>
+
+<script>
+  const tpl = document.getElementById('mark-tpl');
+  const ctpl = document.getElementById('construction-tpl');
+
+  function makeMark(color){
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    if(color) node.style.setProperty('--mk', color);
+    return node;
+  }
+
+  const lightSlot = document.getElementById('hero-light');
+  const ml = makeMark('#0176D3'); ml.setAttribute('width','240'); ml.setAttribute('height','240');
+  lightSlot.appendChild(ml);
+
+  const darkSlot = document.getElementById('hero-dark');
+  const md = makeMark('#FFFFFF'); md.setAttribute('width','240'); md.setAttribute('height','240');
+  darkSlot.appendChild(md);
+
+  document.querySelectorAll('.size-slot').forEach(slot=>{
+    const s = +slot.dataset.size;
+    const m = makeMark('#0176D3');
+    m.setAttribute('width', s);
+    m.setAttribute('height', s);
+    slot.appendChild(m);
+  });
+
+  const cnode = ctpl.content.firstElementChild.cloneNode(true);
+  document.getElementById('construction').appendChild(cnode);
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Compliance_Rule__c</fullName>
+    <deleteConstraint>SetNull</deleteConstraint>
+    <description>Compliance rule evaluated when this violation was created.</description>
+    <label>Compliance Rule</label>
+    <referenceTo>PermDrift_Compliance_Rule__c</referenceTo>
+    <relationshipLabel>Compliance Violations</relationshipLabel>
+    <relationshipName>Compliance_Violations</relationshipName>
+    <required>false</required>
+    <trackTrending>false</trackTrending>
+    <type>Lookup</type>
+</CustomField>

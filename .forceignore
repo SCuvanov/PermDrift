@@ -14,5 +14,5 @@ package.xml
 node_modules/
 
 # Customized Standard Administrator profile is fragile across orgs (missing referenced fields,
-# required-field FLS errors, subscriber merge issues). Prefer Driftwatch_Admin permission set for access.
+# required-field FLS errors, subscriber merge issues). Prefer PermDrift_Admin permission set for access.
 **/profiles/**/*.profile-meta.xml

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customSettingsType>Hierarchy</customSettingsType>
+    <description>PermDrift org-level scan summaries, notification recipients, and scheduled scan job bookkeeping.</description>
+    <enableFeeds>false</enableFeeds>
+    <label>PermDrift Settings</label>
+    <visibility>Public</visibility>
+</CustomObject>

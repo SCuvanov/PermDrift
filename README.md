@@ -1,11 +1,11 @@
-# Driftwatch - Salesforce Permission Compliance Monitor
+# PermDrift - Salesforce Permission Compliance Monitor
 
 ![Salesforce](https://img.shields.io/badge/Salesforce-00A1E0?style=flat&logo=salesforce&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
 ![Apex](https://img.shields.io/badge/Apex-95%25-success)
 ![LWC](https://img.shields.io/badge/LWC-Lightning%20Web%20Components-orange)
 
-**Driftwatch** is a comprehensive Salesforce application designed to monitor, detect, and manage permission drift and compliance violations within your Salesforce org. It provides real-time visibility into permission assignments, ensuring your org stays compliant with security policies and regulatory requirements.
+**PermDrift** is a comprehensive Salesforce application designed to monitor, detect, and manage permission drift and compliance violations within your Salesforce org. It provides real-time visibility into permission assignments, ensuring your org stays compliant with security policies and regulatory requirements.
 
 ---
 
@@ -30,14 +30,14 @@
 
 ## 🎯 Overview
 
-Permission drift occurs when user permissions deviate from approved configurations, creating security vulnerabilities and compliance risks. Driftwatch continuously monitors your Salesforce org for:
+Permission drift occurs when user permissions deviate from approved configurations, creating security vulnerabilities and compliance risks. PermDrift continuously monitors your Salesforce org for:
 
 - **Unauthorized permission assignments** to users, profiles, or permission sets
 - **Field-level security violations** on sensitive objects
 - **Object-level permission drift** that violates compliance frameworks
 - **Role hierarchy violations** and permission set group assignments
 
-### What Problems Does Driftwatch Solve?
+### What Problems Does PermDrift Solve?
 
 1. **Compliance Auditing**: Automatically detect violations of SOX, HIPAA, PCI-DSS, and other frameworks
 2. **Security Monitoring**: Identify when forbidden permissions are granted to unauthorized users
@@ -69,10 +69,29 @@ Permission drift occurs when user permissions deviate from approved configuratio
 - Support for multiple frameworks (SOX, HIPAA, PCI-DSS, GDPR, Custom)
 - Whitelist/blacklist capabilities for users, profiles, roles, and permission sets
 
+### 📸 Baseline Management
+- Create compliance baselines by snapshotting current violation states
+- Compare current violations against historical baselines
+- Track new violations and resolved issues over time
+- Support for multiple baselines with active baseline designation
+
+### 🎯 Impact Simulation
+- Preview compliance violations before assigning permission sets
+- Simulate "what-if" scenarios for permission changes
+- Identify potential rule violations without making actual changes
+- Analyze impact on specific users before deployment
+
+### 🔧 Automated Remediation
+- Auto-remediate violations by revoking permission set assignments
+- Configurable auto-remediation on a per-rule basis
+- Detailed remediation logs with success/failure tracking
+- Manual override options for sensitive permissions
+
 ### 🎨 Modern User Interface
 - Lightning Web Components (LWC) based UI
 - Responsive design for desktop and mobile
 - Role-based access control with Admin and User permission sets
+- Dedicated components for baselines, impact analysis, and remediation
 
 ### 🔧 API Integration
 - REST API endpoints for external integrations
@@ -87,7 +106,7 @@ Permission drift occurs when user permissions deviate from approved configuratio
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                     Driftwatch Application                    │
+│                     PermDrift Application                    │
 ├─────────────────────────────────────────────────────────────┤
 │                                                               │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
@@ -132,33 +151,56 @@ Permission drift occurs when user permissions deviate from approved configuratio
 
 ### Core Components
 
-#### 1. **Rule Engine** (`DriftwatchRuleEngine.cls`)
+#### 1. **Rule Engine** (`PermDriftRuleEngine.cls`)
 - Orchestrates compliance scans
 - Evaluates all active rules against current permissions
 - Creates violation records for detected issues
 - Supports batch processing for large orgs
 
-#### 2. **Rule Evaluator** (`DriftwatchRuleEvaluator.cls`)
+#### 2. **Rule Evaluator** (`PermDriftRuleEvaluator.cls`)
 - Analyzes user permissions against defined rules
 - Queries Salesforce metadata (PermissionSet, ObjectPermissions, FieldPermissions)
 - Identifies forbidden permission combinations
 - Applies whitelist/blacklist filters
 
-#### 3. **Scheduler** (`DriftwatchScheduler.cls`)
+#### 3. **Scheduler** (`PermDriftScheduler.cls`)
 - Manages automated scan schedules
 - Supports cron-based scheduling
 - Handles job cancellation and rescheduling
 
-#### 4. **Notification Service** (`DriftwatchScanNotification.cls`)
+#### 4. **Notification Service** (`PermDriftScanNotification.cls`)
 - Sends email notifications for violations
 - Generates scan summary reports
 - Supports configurable recipient lists
 
-#### 5. **Lightning Web Components**
-- **Dashboard** (`driftwatchDashboard`): High-level compliance overview
-- **Rule Manager** (`driftwatchRuleManager`): Create and manage compliance rules
-- **Violation List** (`driftwatchViolationList`): View and resolve violations
-- **Permission Explorer** (`driftwatchPermissionExplorer`): Deep dive into permission structures
+#### 5. **Baseline Service** (`PermDriftBaselineService.cls`)
+- Captures snapshots of current violation states
+- Compares current state against historical baselines
+- Identifies new violations and resolved issues
+- Supports multiple baseline management
+
+#### 6. **Impact Simulator** (`PermDriftImpactSimulator.cls`)
+- Simulates permission set assignments before execution
+- Evaluates compliance rules against proposed changes
+- Provides detailed impact analysis per rule
+- Supports what-if analysis for security planning
+
+#### 7. **Remediation Service** (`PermDriftRemediationService.cls`)
+- Automatically revokes violating permission set assignments
+- Processes auto-remediation for rules with flag enabled
+- Maintains detailed remediation logs
+- Handles batch remediation for multiple users
+
+#### 8. **Lightning Web Components**
+- **Dashboard** (`permdriftDashboard`): High-level compliance overview
+- **Rule Manager** (`permdriftRuleManager`): Create and manage compliance rules
+- **Violation List** (`permdriftViolationList`): View and resolve violations
+- **Permission Explorer** (`permdriftPermissionExplorer`): Deep dive into permission structures
+- **Baseline Manager** (`permdriftBaselineManager`): Manage compliance baselines
+- **Impact Simulator** (`permdriftImpactSimulator`): Test permission changes before deployment
+- **Admin Panel** (`permdriftAdmin`): Central administration interface
+- **Page Header** (`permdriftPageHeader`): Consistent navigation component
+- **Scan History** (`permdriftScanHistory`): View historical scan results
 
 ---
 
@@ -174,8 +216,8 @@ Permission drift occurs when user permissions deviate from approved configuratio
 
 1. **Clone the Repository**
    ```bash
-   git clone https://github.com/yourusername/driftwatch.git
-   cd driftwatch
+   git clone https://github.com/yourusername/PermDrift.git
+   cd PermDrift
    ```
 
 2. **Authenticate to Your Org**
@@ -191,10 +233,10 @@ Permission drift occurs when user permissions deviate from approved configuratio
 4. **Assign Permission Sets**
    ```bash
    # Assign Admin permission set
-   sf org assign permset --name Driftwatch_Admin --target-org my-org
+   sf org assign permset --name PermDrift_Admin --target-org my-org
    
    # Or User permission set for read-only access
-   sf org assign permset --name Driftwatch_User --target-org my-org
+   sf org assign permset --name PermDrift_User --target-org my-org
    ```
 
 5. **Import Sample Data (Optional)**
@@ -208,13 +250,13 @@ For development and testing:
 
 ```bash
 # Create scratch org
-sf org create scratch --definition-file config/project-scratch-def.json --alias driftwatch-scratch --set-default
+sf org create scratch --definition-file config/project-scratch-def.json --alias PermDrift-scratch --set-default
 
 # Push source
 sf project deploy start
 
 # Assign permission set
-sf org assign permset --name Driftwatch_Admin
+sf org assign permset --name PermDrift_Admin
 
 # Open org
 sf org open
@@ -226,8 +268,8 @@ sf org open
 
 ### Initial Setup
 
-1. **Navigate to the Driftwatch Admin Tab**
-   - Click on **App Launcher** → **Driftwatch** → **Admin**
+1. **Navigate to the PermDrift Admin Tab**
+   - Click on **App Launcher** → **PermDrift** → **Admin**
 
 2. **Configure Settings**
    - **Notification Emails**: Comma-separated list of admin emails
@@ -265,10 +307,37 @@ Allowed Permission Sets: Finance_Admin
 
 ### Running a Manual Scan
 
-1. Navigate to **Driftwatch Admin** tab
+1. Navigate to **PermDrift Admin** tab
 2. Click **Run Scan Now**
 3. Monitor scan progress
 4. View results in **Violations** tab
+
+### Creating a Baseline
+
+1. Go to **Admin** tab
+2. Navigate to **Baseline Manager** section
+3. Click **Create Baseline**
+4. Provide a name and description
+5. The baseline captures all current open violations
+6. Compare future scans against this baseline to track drift
+
+### Simulating Permission Changes
+
+1. Navigate to **Permission Explorer** tab
+2. Select **Impact Simulator** section
+3. Enter:
+   - **Permission Set Name**: The permission set you want to test
+   - **Username**: The user who would receive the assignment
+4. Click **Simulate**
+5. Review which rules would be violated before making actual changes
+
+### Enabling Auto-Remediation
+
+1. Go to **Rule Manager** tab
+2. Edit an existing rule or create a new one
+3. Check the **Auto Remediate** checkbox
+4. Save the rule
+5. Future violations of this rule will be automatically remediated by revoking the offending permission set assignments
 
 ### Viewing Violations
 
@@ -296,7 +365,7 @@ Allowed Permission Sets: Finance_Admin
 
 ### Scheduling Automated Scans
 
-1. Go to **Driftwatch Admin** tab
+1. Go to **PermDrift Admin** tab
 2. Enter a cron expression in **Schedule** field:
    - Every hour: `0 0 * * * ?`
    - Daily at 2 AM: `0 0 2 * * ?`
@@ -308,7 +377,7 @@ Allowed Permission Sets: Finance_Admin
 
 ## 📊 Custom Objects
 
-### Driftwatch_Compliance_Rule__c
+### PermDrift_Compliance_Rule__c
 
 Defines compliance rules to evaluate.
 
@@ -330,8 +399,9 @@ Defines compliance rules to evaluate.
 | Blocked_Profiles__c | Long Text | Comma-separated Profile names |
 | Blocked_Permission_Sets__c | Long Text | Comma-separated PermissionSet names |
 | Is_Active__c | Checkbox | Enable/disable rule |
+| Auto_Remediate__c | Checkbox | Enable automatic remediation for violations |
 
-### Driftwatch_Compliance_Scan__c
+### PermDrift_Compliance_Scan__c
 
 Records of executed compliance scans.
 
@@ -346,7 +416,7 @@ Records of executed compliance scans.
 | Critical_Violations__c | Number | Critical issues found |
 | Warning_Violations__c | Number | Warning issues found |
 
-### Driftwatch_Compliance_Violation__c
+### PermDrift_Compliance_Violation__c
 
 Detected permission violations.
 
@@ -365,8 +435,25 @@ Detected permission violations.
 | Detected_At__c | DateTime | When violation was found |
 | Technical_Cause__c | Long Text | Detailed explanation |
 | Resolution_Notes__c | Long Text | How violation was resolved |
+| Remediation_Status__c | Picklist | Pending, Completed, Failed |
+| Remediated_At__c | DateTime | When auto-remediation was performed |
+| Remediation_Log__c | Long Text | Detailed log of remediation actions |
 
-### Driftwatch_Settings__c
+### PermDrift_Baseline__c
+
+Compliance baseline snapshots for drift analysis.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| Name | Text(80) | Baseline name |
+| Description__c | Long Text | Baseline description |
+| Snapshot_Date__c | DateTime | When baseline was created |
+| Is_Active__c | Checkbox | Whether this is the active baseline |
+| Violation_Count__c | Number | Number of violations in baseline |
+| Violation_Fingerprints__c | Long Text | JSON snapshot of violations |
+| Created_By_Name__c | Text(255) | User who created baseline |
+
+### PermDrift_Settings__c
 
 Custom settings for app configuration.
 
@@ -381,12 +468,12 @@ Custom settings for app configuration.
 
 ## 🔐 Permission Sets
 
-### Driftwatch_Admin
+### PermDrift_Admin
 
-**Purpose**: Full administrative access to Driftwatch application
+**Purpose**: Full administrative access to PermDrift application
 
 **Grants**:
-- Read access to all Driftwatch objects and fields
+- Read access to all PermDrift objects and fields
 - Create, edit, delete permissions on all objects
 - Access to all Apex classes
 - Visibility to all tabs and Lightning pages
@@ -394,12 +481,12 @@ Custom settings for app configuration.
 
 **Assign to**: Security administrators, compliance officers, system administrators
 
-### Driftwatch_User
+### PermDrift_User
 
 **Purpose**: Read-only access for monitoring compliance
 
 **Grants**:
-- Read access to all Driftwatch objects and fields
+- Read access to all PermDrift objects and fields
 - View violations, scans, and rules
 - Access to dashboard and reports
 - Visibility to monitoring tabs
@@ -424,7 +511,7 @@ Custom settings for app configuration.
 
 ```bash
 # View active scheduled jobs
-sf data query --query "SELECT Id, CronJobDetail.Name, State, NextFireTime FROM CronTrigger WHERE CronJobDetail.Name LIKE 'Driftwatch%'" --target-org my-org
+sf data query --query "SELECT Id, CronJobDetail.Name, State, NextFireTime FROM CronTrigger WHERE CronJobDetail.Name LIKE 'PermDrift%'" --target-org my-org
 
 # Cancel a scheduled job (run in Developer Console)
 System.abortJob('job_id_here');
@@ -436,13 +523,13 @@ System.abortJob('job_id_here');
 
 ### REST Endpoints
 
-#### POST /services/apexrest/driftwatch/scan
+#### POST /services/apexrest/PermDrift/scan
 
 Trigger a manual compliance scan.
 
 **Request:**
 ```json
-POST /services/apexrest/driftwatch/scan
+POST /services/apexrest/PermDrift/scan
 Authorization: Bearer {access_token}
 Content-Type: application/json
 ```
@@ -456,7 +543,7 @@ Content-Type: application/json
 }
 ```
 
-#### GET /services/apexrest/driftwatch/violations
+#### GET /services/apexrest/PermDrift/violations
 
 Retrieve compliance violations with optional filters.
 
@@ -467,7 +554,7 @@ Retrieve compliance violations with optional filters.
 
 **Request:**
 ```bash
-GET /services/apexrest/driftwatch/violations?severity=Critical&framework=SOX
+GET /services/apexrest/PermDrift/violations?severity=Critical&framework=SOX
 Authorization: Bearer {access_token}
 ```
 
@@ -502,7 +589,7 @@ INSTANCE_URL=$(sf org display --json | jq -r '.result.instanceUrl')
 
 # Trigger scan
 RESPONSE=$(curl -s -X POST \
-  "$INSTANCE_URL/services/apexrest/driftwatch/scan" \
+  "$INSTANCE_URL/services/apexrest/PermDrift/scan" \
   -H "Authorization: Bearer $ACCESS_TOKEN" \
   -H "Content-Type: application/json")
 
@@ -513,7 +600,7 @@ echo "Scan initiated: $SCAN_ID"
 while true; do
   sleep 10
   VIOLATIONS=$(curl -s \
-    "$INSTANCE_URL/services/apexrest/driftwatch/violations?severity=Critical" \
+    "$INSTANCE_URL/services/apexrest/PermDrift/violations?severity=Critical" \
     -H "Authorization: Bearer $ACCESS_TOKEN")
   
   COUNT=$(echo $VIOLATIONS | jq -r '.totalCount')
@@ -536,48 +623,48 @@ done
 ### Project Structure
 
 ```
-driftwatch/
+PermDrift/
 ├── config/
 │   └── project-scratch-def.json      # Scratch org definition
 ├── force-app/main/default/
 │   ├── applications/
-│   │   └── Driftwatch.app-meta.xml   # Lightning App
+│   │   └── PermDrift.app-meta.xml   # Lightning App
 │   ├── classes/
-│   │   ├── DriftwatchRuleEngine.cls              # Scan orchestrator
-│   │   ├── DriftwatchRuleEvaluator.cls           # Rule evaluation logic
-│   │   ├── DriftwatchScheduler.cls               # Scheduled job handler
-│   │   ├── DriftwatchScanNotification.cls        # Email service
-│   │   ├── DriftwatchAPIController.cls           # REST API
-│   │   ├── DriftwatchLWCController.cls           # LWC Apex controller
-│   │   ├── DriftwatchAdminController.cls         # Admin operations
-│   │   ├── DriftwatchSchedulingService.cls       # Schedule management
-│   │   ├── DriftwatchTestUtility.cls             # Test data factory
+│   │   ├── PermDriftRuleEngine.cls              # Scan orchestrator
+│   │   ├── PermDriftRuleEvaluator.cls           # Rule evaluation logic
+│   │   ├── PermDriftScheduler.cls               # Scheduled job handler
+│   │   ├── PermDriftScanNotification.cls        # Email service
+│   │   ├── PermDriftAPIController.cls           # REST API
+│   │   ├── PermDriftLWCController.cls           # LWC Apex controller
+│   │   ├── PermDriftAdminController.cls         # Admin operations
+│   │   ├── PermDriftSchedulingService.cls       # Schedule management
+│   │   ├── PermDriftTestUtility.cls             # Test data factory
 │   │   └── *Test.cls                             # Test classes (95% coverage)
 │   ├── flexipages/
-│   │   ├── Driftwatch_Dashboard.flexipage-meta.xml
-│   │   ├── Driftwatch_Violations.flexipage-meta.xml
-│   │   ├── Driftwatch_Scan_History.flexipage-meta.xml
-│   │   └── Driftwatch_Rule_Manager.flexipage-meta.xml
+│   │   ├── PermDrift_Dashboard.flexipage-meta.xml
+│   │   ├── PermDrift_Violations.flexipage-meta.xml
+│   │   ├── PermDrift_Scan_History.flexipage-meta.xml
+│   │   └── PermDrift_Rule_Manager.flexipage-meta.xml
 │   ├── lwc/
-│   │   ├── driftwatchDashboard/       # Main dashboard component
-│   │   ├── driftwatchViolationList/   # Violations table
-│   │   ├── driftwatchScanHistory/     # Scan history timeline
-│   │   ├── driftwatchRuleManager/     # Rule configuration UI
-│   │   ├── driftwatchAdmin/           # Admin panel
-│   │   └── driftwatchPermissionExplorer/  # Permission deep-dive
+│   │   ├── PermDriftDashboard/       # Main dashboard component
+│   │   ├── PermDriftViolationList/   # Violations table
+│   │   ├── PermDriftScanHistory/     # Scan history timeline
+│   │   ├── PermDriftRuleManager/     # Rule configuration UI
+│   │   ├── PermDriftAdmin/           # Admin panel
+│   │   └── PermDriftPermissionExplorer/  # Permission deep-dive
 │   ├── objects/
-│   │   ├── Driftwatch_Compliance_Rule__c/
-│   │   ├── Driftwatch_Compliance_Scan__c/
-│   │   ├── Driftwatch_Compliance_Violation__c/
-│   │   └── Driftwatch_Settings__c/
+│   │   ├── PermDrift_Compliance_Rule__c/
+│   │   ├── PermDrift_Compliance_Scan__c/
+│   │   ├── PermDrift_Compliance_Violation__c/
+│   │   └── PermDrift_Settings__c/
 │   ├── permissionsets/
-│   │   ├── Driftwatch_Admin.permissionset-meta.xml
-│   │   └── Driftwatch_User.permissionset-meta.xml
+│   │   ├── PermDrift_Admin.permissionset-meta.xml
+│   │   └── PermDrift_User.permissionset-meta.xml
 │   └── tabs/
-│       ├── Driftwatch_Dashboard.tab-meta.xml
-│       ├── Driftwatch_Violations.tab-meta.xml
-│       ├── Driftwatch_Scan_History.tab-meta.xml
-│       └── Driftwatch_Rule_Manager.tab-meta.xml
+│       ├── PermDrift_Dashboard.tab-meta.xml
+│       ├── PermDrift_Violations.tab-meta.xml
+│       ├── PermDrift_Scan_History.tab-meta.xml
+│       └── PermDrift_Rule_Manager.tab-meta.xml
 ├── scripts/
 │   └── apex/                          # Anonymous Apex scripts
 ├── .gitignore
@@ -630,7 +717,7 @@ driftwatch/
 sf apex run test --test-level RunLocalTests --code-coverage --result-format human
 
 # Run specific test class
-sf apex run test --tests DriftwatchRuleEngineTest --code-coverage --result-format human
+sf apex run test --tests PermDriftRuleEngineTest --code-coverage --result-format human
 
 # Run tests and generate coverage report
 sf apex run test --test-level RunLocalTests --code-coverage --result-format json > coverage-report.json
@@ -640,13 +727,13 @@ sf apex run test --test-level RunLocalTests --code-coverage --result-format json
 
 | Test Class | Coverage | Description |
 |------------|----------|-------------|
-| DriftwatchRuleEngineTest | 98% | Tests scan orchestration and violation creation |
-| DriftwatchRuleEvaluatorTest | 96% | Tests permission evaluation logic |
-| DriftwatchSchedulerTest | 100% | Tests scheduled job management |
-| DriftwatchAPIControllerTest | 94% | Tests REST API endpoints |
-| DriftwatchLWCControllerTest | 97% | Tests LWC Apex controller methods |
-| DriftwatchAdminControllerTest | 95% | Tests admin operations |
-| DriftwatchScanNotificationTest | 92% | Tests email notification service |
+| PermDriftRuleEngineTest | 98% | Tests scan orchestration and violation creation |
+| PermDriftRuleEvaluatorTest | 96% | Tests permission evaluation logic |
+| PermDriftSchedulerTest | 100% | Tests scheduled job management |
+| PermDriftAPIControllerTest | 94% | Tests REST API endpoints |
+| PermDriftLWCControllerTest | 97% | Tests LWC Apex controller methods |
+| PermDriftAdminControllerTest | 95% | Tests admin operations |
+| PermDriftScanNotificationTest | 92% | Tests email notification service |
 
 ### Running LWC Jest Tests
 
@@ -661,7 +748,7 @@ npm run test:unit:coverage
 npm run test:unit:watch
 
 # Debug specific component
-npm run test:unit:debug -- driftwatchDashboard
+npm run test:unit:debug -- PermDriftDashboard
 ```
 
 ---
@@ -738,10 +825,10 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Support
 
-- **Documentation**: [Full Documentation](https://github.com/yourusername/driftwatch/wiki)
-- **Issues**: [GitHub Issues](https://github.com/yourusername/driftwatch/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/yourusername/driftwatch/discussions)
-- **Email**: support@driftwatch.io
+- **Documentation**: [Full Documentation](https://github.com/yourusername/PermDrift/wiki)
+- **Issues**: [GitHub Issues](https://github.com/yourusername/PermDrift/issues)
+- **Discussions**: [GitHub Discussions](https://github.com/yourusername/PermDrift/discussions)
+- **Email**: support@PermDrift.io
 
 ---
 
@@ -752,35 +839,37 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - [ ] Real-time violation monitoring with Platform Events
 - [ ] Slack/Teams integration for instant alerts
 - [ ] Advanced analytics dashboard with historical trends
-- [ ] Permission set comparison tool
-- [ ] Automated remediation workflows
 - [ ] Multi-org monitoring from centralized dashboard
 - [ ] Integration with Salesforce Shield for enhanced security
 - [ ] Machine learning-based anomaly detection
 - [ ] Mobile app for on-the-go compliance monitoring
 - [ ] Compliance report templates (SOX, HIPAA, PCI-DSS)
+- [ ] Permission set group support
+- [ ] GraphQL API support
 
-### Version 1.5 (In Progress)
+### Version 1.5 (Current)
 
 - [x] REST API for external integrations
 - [x] Custom metadata-driven rules
 - [x] Email notification system
-- [ ] GraphQL API support
-- [ ] Violation auto-acknowledgement rules
-- [ ] Permission set group support
+- [x] Baseline management and drift analysis
+- [x] Impact simulation for permission changes
+- [x] Automated remediation workflows
+- [x] Permission set comparison tool
+- [x] Enhanced admin interface with multi-component dashboard
 
 ---
 
 ## 📊 Statistics
 
-- **Total Lines of Code**: ~8,500
-- **Apex Classes**: 14 (9 production + 5 tests)
-- **LWC Components**: 6
-- **Custom Objects**: 4
+- **Total Lines of Code**: ~12,000+
+- **Apex Classes**: 21 (14 production + 7 tests)
+- **LWC Components**: 9
+- **Custom Objects**: 5
 - **Permission Sets**: 2
-- **Lightning Pages**: 8
+- **Lightning Pages**: 9
 - **Test Coverage**: 95%
-- **Active Installations**: 100+ orgs
+- **Active Installations**: Growing
 
 ---
 
@@ -788,7 +877,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ### Reporting Security Vulnerabilities
 
-If you discover a security vulnerability, please email security@driftwatch.io. Do not create a public GitHub issue.
+If you discover a security vulnerability, please email security@PermDrift.io. Do not create a public GitHub issue.
 
 ### Security Features
 
@@ -801,4 +890,4 @@ If you discover a security vulnerability, please email security@driftwatch.io. D
 
 ---
 
-Made with ❤️ by the Driftwatch Team
+Made with ❤️ by the PermDrift Team

@@ -1,0 +1,214 @@
+<template>
+    <div class="dw-page">
+        <template lwc:if={isScanning}>
+            <lightning-spinner alternative-text="Running Scan..." size="medium"></lightning-spinner>
+        </template>
+
+        <c-permdrift-page-header use-custom-logo="true" label="Dashboard" meta={headerMeta}>
+            <button slot="actions" class="dw-btn dw-btn--brand" aria-label="Run Scan Now" onclick={handleRunScan} disabled={isScanning}>
+                <lightning-icon icon-name="utility:refresh" size="x-small" variant="inverse"></lightning-icon>
+                Run Scan Now
+            </button>
+        </c-permdrift-page-header>
+
+        <!-- Metric Tiles -->
+        <div class="dw-tiles">
+            <!-- Critical -->
+            <div class="dw-tile dw-tile--critical dw-tile--clickable"
+                 onclick={handleCriticalTileClick}
+                 role="button"
+                 tabindex="0"
+                 title="View Critical Violations">
+                <div class="dw-tile__top">
+                    <span class="dw-tile__label">Critical Violations</span>
+                    <div class="dw-tile__icon-bg dw-tile__icon-bg--critical">
+                        <lightning-icon icon-name="utility:priority" size="small"></lightning-icon>
+                    </div>
+                </div>
+                <p class="dw-tile__num dw-tile__num--critical">{criticalCount}</p>
+                <p class="dw-tile__desc">Open violations requiring immediate attention</p>
+            </div>
+
+            <!-- Warning -->
+            <div class="dw-tile dw-tile--warning dw-tile--clickable"
+                 onclick={handleWarningTileClick}
+                 role="button"
+                 tabindex="0"
+                 title="View Warning Violations">
+                <div class="dw-tile__top">
+                    <span class="dw-tile__label">Warning Violations</span>
+                    <div class="dw-tile__icon-bg dw-tile__icon-bg--warning">
+                        <lightning-icon icon-name="utility:warning" size="small"></lightning-icon>
+                    </div>
+                </div>
+                <p class="dw-tile__num dw-tile__num--warning">{warningCount}</p>
+                <p class="dw-tile__desc">Open violations to review and remediate</p>
+            </div>
+
+            <!-- Last Scan Status -->
+            <div class="dw-tile">
+                <div class="dw-tile__top">
+                    <span class="dw-tile__label">Last Scan Status</span>
+                    <div class="dw-tile__icon-bg dw-tile__icon-bg--neutral">
+                        <lightning-icon icon-name="utility:event" size="small"></lightning-icon>
+                    </div>
+                </div>
+                <template lwc:if={latestScan}>
+                    <div class="dw-tile__status-wrap">
+                        <span class={latestScanStatusBadgeClass}>{latestScan.Status__c}</span>
+                    </div>
+                    <p class="dw-tile__desc">
+                        {latestScan.Total_Rules_Evaluated__c} rules evaluated &bull; {latestScan.Name}
+                    </p>
+                </template>
+                <template lwc:else>
+                    <p class="dw-tile__num-empty">No Scans Yet</p>
+                </template>
+                <template lwc:if={nextScheduledScan}>
+                    <div class="dw-next-scan">
+                        <span class="dw-next-scan__label">Next Scan</span>
+                        <span class="dw-next-scan__time">{nextScheduledScan.display}</span>
+                    </div>
+                </template>
+            </div>
+        </div>
+
+        <!-- Drift Velocity Trend Chart (Feature 2) -->
+        <template lwc:if={hasTrendData}>
+            <div class="dw-card dw-card--trend">
+                <div class="dw-card__header">
+                    <span class="dw-card__title">Drift Velocity — Violations Over Time</span>
+                    <span class="dw-card__subtitle">{trendSubtitle}</span>
+                </div>
+                <div class="dw-trend-chart">
+                    <div class="dw-trend-chart__y-labels">
+                        <template for:each={trendYLabels} for:item="lbl">
+                            <span key={lbl} class="dw-trend-chart__y-label">{lbl}</span>
+                        </template>
+                    </div>
+                    <div class="dw-trend-chart__bars-area">
+                        <template for:each={trendBars} for:item="bar">
+                            <div key={bar.key}
+                                 class={bar.groupClass}
+                                 data-key={bar.key}
+                                 onmouseenter={handleBarEnter}
+                                 onmouseleave={handleBarLeave}>
+                                <template lwc:if={bar.isHovered}>
+                                    <div class="dw-trend-tooltip">
+                                        <div class="dw-trend-tooltip__label">{bar.label} &mdash; {bar.scanName}</div>
+                                        <div class="dw-trend-tooltip__row">
+                                            <span class="dw-trend-tooltip__dot dw-trend-tooltip__dot--critical"></span>
+                                            Critical: <strong>{bar.crit}</strong>
+                                        </div>
+                                        <div class="dw-trend-tooltip__row">
+                                            <span class="dw-trend-tooltip__dot dw-trend-tooltip__dot--warning"></span>
+                                            Warning: <strong>{bar.warn}</strong>
+                                        </div>
+                                        <div class="dw-trend-tooltip__total">Total: {bar.total}</div>
+                                    </div>
+                                </template>
+                                <div class="dw-trend-bar-stack">
+                                    <div class="dw-trend-bar dw-trend-bar--critical" style={bar.critStyle}></div>
+                                    <div class="dw-trend-bar dw-trend-bar--warning" style={bar.warnStyle}></div>
+                                </div>
+                                <span class="dw-trend-bar-label">{bar.label}</span>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <div class="dw-trend-legend">
+                    <span class="dw-trend-legend__item dw-trend-legend__item--critical">Critical</span>
+                    <span class="dw-trend-legend__item dw-trend-legend__item--warning">Warning</span>
+                </div>
+            </div>
+        </template>
+
+        <!-- User Risk Scores (Feature 7) -->
+        <template lwc:if={hasRiskScores}>
+            <div class="dw-card">
+                <div class="dw-card__header">
+                    <span class="dw-card__title">User Risk Scores</span>
+                    <span class="dw-card__subtitle">Top users by open violation exposure</span>
+                </div>
+                <div class="dw-risk-table">
+                    <div class="dw-risk-row dw-risk-row--head">
+                        <span class="dw-risk-cell dw-risk-cell--name">User</span>
+                        <span class="dw-risk-cell dw-risk-cell--num">Critical</span>
+                        <span class="dw-risk-cell dw-risk-cell--num">Warning</span>
+                        <span class="dw-risk-cell dw-risk-cell--score">Risk Score</span>
+                        <span class="dw-risk-cell dw-risk-cell--level">Level</span>
+                    </div>
+                    <template for:each={riskScores} for:item="row">
+                        <div key={row.username} class="dw-risk-row">
+                            <span class="dw-risk-cell dw-risk-cell--name">
+                                <template lwc:if={row.userId}>
+                                    <a href="#" class="dw-risk-name dw-risk-name--link"
+                                       data-user-id={row.userId}
+                                       aria-label={row.userName}
+                                       onclick={handleRiskUserClick}>{row.userName}</a>
+                                </template>
+                                <template lwc:else>
+                                    <span class="dw-risk-name">{row.userName}</span>
+                                </template>
+                                <span class="dw-risk-username">{row.username}</span>
+                            </span>
+                            <span class="dw-risk-cell dw-risk-cell--num">
+                                <span class={row.critClass}>{row.criticalCount}</span>
+                            </span>
+                            <span class="dw-risk-cell dw-risk-cell--num">
+                                <span class={row.warnClass}>{row.warningCount}</span>
+                            </span>
+                            <span class="dw-risk-cell dw-risk-cell--score">{row.riskScore}</span>
+                            <span class="dw-risk-cell dw-risk-cell--level">
+                                <span class={row.levelClass}>{row.riskLevel}</span>
+                            </span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+
+        <!-- Recent Scan History Card -->
+        <div class="dw-card">
+            <div class="dw-card__header">
+                <span class="dw-card__title">Recent Scan History</span>
+                <button class="dw-btn dw-btn--sm" aria-label="View all scan history" onclick={handleViewAllScans}>View All</button>
+            </div>
+            <template lwc:if={hasScans}>
+                <div class="mini-scan mini-scan--head">
+                    <span class="mini-scan__cell-c">Scan #</span>
+                    <span class="mini-scan__cell-c">Run Date</span>
+                    <span class="mini-scan__cell-c">Trigger</span>
+                    <span class="mini-scan__ctr">Critical</span>
+                    <span class="mini-scan__ctr">Warning</span>
+                    <span class="mini-scan__cell-c">Status</span>
+                </div>
+                <template for:each={recentScans} for:item="row">
+                    <div key={row.Id} class="mini-scan mini-scan--row"
+                         data-record-id={row.Id}
+                         onclick={handleOpenScanRecord}
+                         role="button"
+                         tabindex="0">
+                        <span class="mini-scan__num mini-scan__cell-c">{row.Name}</span>
+                        <span class="mini-scan__date mini-scan__cell-c">
+                            <template lwc:if={row.Started_At__c}>
+                                <lightning-formatted-date-time
+                                    value={row.Started_At__c}
+                                    year="numeric" month="short" day="2-digit"
+                                    hour="2-digit" minute="2-digit">
+                                </lightning-formatted-date-time>
+                            </template>
+                        </span>
+                        <span class={row.triggerChipClass}>{row.Triggered_By__c}</span>
+                        <span class={row.criticalValClass}>{row.Critical_Violations__c}</span>
+                        <span class={row.warningValClass}>{row.Warning_Violations__c}</span>
+                        <span class={row.statusBadgeClass}>{row.Status__c}</span>
+                    </div>
+                </template>
+            </template>
+            <template lwc:else>
+                <div class="mini-scan-empty">No scan history yet. Run a scan to see results.</div>
+            </template>
+        </div>
+    </div>
+</template>

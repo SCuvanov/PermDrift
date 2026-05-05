@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<FlexiPage xmlns="http://soap.sforce.com/2006/04/metadata">
+    <description>PermDrift scan run history page</description>
+    <flexiPageRegions>
+        <itemInstances>
+            <componentInstance>
+                <componentName>permdriftScanHistory</componentName>
+                <identifier>c_permdriftScanHistory</identifier>
+            </componentInstance>
+        </itemInstances>
+        <name>main</name>
+        <type>Region</type>
+    </flexiPageRegions>
+    <masterLabel>PermDrift Scan History</masterLabel>
+    <template>
+        <name>flexipage:defaultAppHomeTemplate</name>
+    </template>
+    <type>AppPage</type>
+</FlexiPage>

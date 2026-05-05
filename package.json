@@ -1,8 +1,8 @@
 {
-  "name": "salesforce-app",
+  "name": "permdrift",
   "private": true,
   "version": "1.0.0",
-  "description": "Salesforce App",
+  "description": "PermDrift - Permission Compliance Monitor for Salesforce",
   "scripts": {
     "deploy": "sf project deploy start --source-dir force-app --ignore-conflicts --wait 30",
     "deploy:preview": "sf project deploy preview --source-dir force-app",
