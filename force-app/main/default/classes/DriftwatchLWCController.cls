@@ -57,7 +57,7 @@ public with sharing class DriftwatchLWCController {
         if (String.isBlank(principalType) || String.isBlank(name)) return null;
         String n = name.trim();
         if (principalType == 'User') {
-            List<User> rows = [SELECT Id FROM User WHERE Username = :n LIMIT 1];
+            List<User> rows = [SELECT Id FROM User WHERE Username = :n OR Email = :n OR (Name = :n AND IsActive = true) LIMIT 1];
             return rows.isEmpty() ? null : rows[0].Id;
         }
         if (principalType == 'Profile') {
@@ -65,7 +65,7 @@ public with sharing class DriftwatchLWCController {
             return rows.isEmpty() ? null : rows[0].Id;
         }
         if (principalType == 'PermissionSet') {
-            List<PermissionSet> rows = [SELECT Id FROM PermissionSet WHERE Name = :n LIMIT 1];
+            List<PermissionSet> rows = [SELECT Id FROM PermissionSet WHERE Name = :n OR Label = :n LIMIT 1];
             return rows.isEmpty() ? null : rows[0].Id;
         }
         if (principalType == 'UserRole') {
@@ -87,6 +87,7 @@ public with sharing class DriftwatchLWCController {
             ' Impacted_Users__c, Technical_Cause__c,' +
             ' Object_API_Name__c, Field_API_Name__c,' +
             ' Detected_At__c, Compliance_Scan_Run_Id__c, Compliance_Scan__c, Status__c, Resolution_Notes__c,' +
+            ' Compliance_Scan__r.Name,' +
             ' Compliance_Rule__r.Rule_Code__c, Compliance_Rule__r.Rule_Description__c, Compliance_Rule__r.Forbidden_Permission__c' +
             ' FROM Driftwatch_Compliance_Violation__c';
 
@@ -471,18 +472,13 @@ public with sharing class DriftwatchLWCController {
     }
 
     @AuraEnabled(cacheable=true)
-    public static List<DriftwatchBaselineService.BaselineDTO> getBaselines() {
-        return DriftwatchBaselineService.getBaselines();
-    }
-
-    @AuraEnabled(cacheable=true)
-    public static DriftwatchBaselineService.BaselineDiffResult compareWithBaseline(String baselineId) {
-        return DriftwatchBaselineService.compareWithBaseline(baselineId);
-    }
-
-    @AuraEnabled
-    public static void deleteBaseline(String baselineId) {
-        DriftwatchBaselineService.deleteBaseline(baselineId);
+    public static List<Driftwatch_Compliance_Scan__c> getComplianceScans() {
+        return [
+            SELECT Id, Name, CreatedDate
+            FROM Driftwatch_Compliance_Scan__c
+            ORDER BY CreatedDate DESC
+            LIMIT 100
+        ];
     }
 
     // ─── Feature 5: Permission Impact Simulation ──────────────────────────────

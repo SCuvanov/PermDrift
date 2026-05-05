@@ -97,7 +97,7 @@
                                              tabindex="0"
                                              data-record-id={row.Id}
                                              onclick={handleOpenScanRecord}>
-                                        <div class="scan-card__left">
+                                        <div class="scan-card__content">
                                             <div class="scan-card__toprow">
                                                 <a class="scan-card__num"
                                                    href="#"
@@ -130,12 +130,18 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="scan-card__right">
+                                        <div class="scan-card__actions">
                                             <button type="button" class="dw-btn dw-btn--sm"
+                                                    aria-label="View scan details"
+                                                    data-record-id={row.Id}
+                                                    onclick={handleOpenScanRecord}>
+                                                View Details
+                                            </button>
+                                            <button type="button" class="dw-btn dw-btn--sm dw-btn--brand"
                                                     aria-label="View violations for this scan"
                                                     data-scan-id={row.Id}
                                                     onclick={handleViewViolations}>
-                                                View Details
+                                                View Violations
                                             </button>
                                         </div>
                                     </article>

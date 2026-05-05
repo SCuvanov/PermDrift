@@ -284,11 +284,17 @@ export default class DriftwatchScanHistory extends NavigationMixin(LightningElem
 
     handleViewViolations(event) {
         event.stopPropagation();
-        const recordId = event.currentTarget.dataset.scanId;
-        if (!recordId) return;
+        const scanId = event.currentTarget.dataset.scanId;
+        if (!scanId) return;
+        // Navigate to violations page with scan filter applied
         this[NavigationMixin.Navigate]({
-            type: 'standard__recordPage',
-            attributes: { recordId, actionName: 'view' }
+            type: 'standard__navItemPage',
+            attributes: {
+                apiName: 'Driftwatch_Violations'
+            },
+            state: {
+                c__scanId: scanId
+            }
         });
     }
 

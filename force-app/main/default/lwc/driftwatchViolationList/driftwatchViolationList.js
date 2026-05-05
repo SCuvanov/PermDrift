@@ -10,6 +10,7 @@ import acknowledgeViolation from '@salesforce/apex/DriftwatchLWCController.ackno
 import snoozeViolation from '@salesforce/apex/DriftwatchLWCController.snoozeViolation';
 import remediateViolation from '@salesforce/apex/DriftwatchLWCController.remediateViolation';
 import generateViolationsCSV from '@salesforce/apex/DriftwatchLWCController.generateViolationsCSV';
+import getComplianceScans from '@salesforce/apex/DriftwatchLWCController.getComplianceScans';
 
 const WHY_MAX = 220;
 const CHIP_MAX = 4;
@@ -202,8 +203,19 @@ function enrichViolation(v) {
     }
 
     const isCritical = v.Severity__c === 'Critical';
+    const baseCardClass = isAutoRemediated ? 'vio-card vio-card--remediated' :
+                          isSnoozed        ? 'vio-card vio-card--snoozed' :
+                          isAcknowledged   ? 'vio-card vio-card--acked' :
+                                             'vio-card';
+    
+    const scanRecord = v.Compliance_Scan__r || {};
+    const cardScanId   = nz(v.Compliance_Scan__c);
+    const cardScanName = nz(scanRecord.Name);
+
     return {
         ...v,
+        cardScanId,
+        cardScanName,
         isCritical,
         isAcknowledged,
         isSnoozed,
@@ -216,10 +228,8 @@ function enrichViolation(v) {
             : 'vio-sev-icon-wrap vio-sev-icon-wrap--warning',
         severityBarClass:  isCritical ? 'vio-card__bar vio-card__bar--critical' : 'vio-card__bar vio-card__bar--warning',
         severityLabelClass: isCritical ? 'vio-card__sev-label vio-card__sev-label--critical' : 'vio-card__sev-label vio-card__sev-label--warning',
-        cardClass: isAutoRemediated ? 'vio-card vio-card--remediated' :
-                   isSnoozed        ? 'vio-card vio-card--snoozed' :
-                   isAcknowledged   ? 'vio-card vio-card--acked' :
-                                      'vio-card',
+        cardClass: baseCardClass,
+        cardClassWithClickable: baseCardClass + ' vio-card--clickable',
         cardWhatLine,
         cardScopeChips,
         hasScopeChips: cardScopeChips.length > 0,
@@ -247,6 +257,7 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
 
     @track severityFilter   = '';
     @track frameworkFilter  = '';
+    @track scanFilter       = '';
     @track isModalOpen      = false;
     @track isSnoozeModalOpen    = false;
     @track isRemediateModalOpen = false;
@@ -260,8 +271,10 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
     @track isExporting      = false;
     @track sortedBy         = 'Detected_At__c';
     @track sortedDirection  = 'desc';
+    @track complianceScans  = [];
 
     wiredViolationsResult;
+    wiredScansResult;
     _pageRefFired = false;
 
     @wire(CurrentPageReference)
@@ -269,6 +282,9 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         if (!pageRef) return;
         if (pageRef.state && pageRef.state.c__severity) {
             this.severityFilter = pageRef.state.c__severity;
+        }
+        if (pageRef.state && pageRef.state.c__scanId) {
+            this.scanFilter = pageRef.state.c__scanId;
         }
         if (!this._pageRefFired) {
             this._pageRefFired = true;
@@ -278,6 +294,10 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
     }
 
     get normalizedScanRunId() {
+        // If we have a scan filter from page state, use that; otherwise use the scanRunId property
+        if (this.scanFilter) {
+            return this.scanFilter;
+        }
         return this.scanRunId == null || this.scanRunId === '' ? '' : this.scanRunId;
     }
 
@@ -288,6 +308,27 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
     })
     wiredViolations(result) {
         this.wiredViolationsResult = result;
+    }
+
+    @wire(getComplianceScans)
+    wiredScans(result) {
+        this.wiredScansResult = result;
+        if (result.data) {
+            this.complianceScans = [
+                { label: 'All Scans', value: '', selected: this.scanFilter === '' },
+                ...result.data.map(scan => {
+                    const dateStr = scan.CreatedDate ? new Date(scan.CreatedDate).toLocaleString(undefined, {
+                        month: 'short', day: 'numeric', year: 'numeric',
+                        hour: '2-digit', minute: '2-digit'
+                    }) : '';
+                    return {
+                        label: `${scan.Name} - ${dateStr}`,
+                        value: scan.Id,
+                        selected: this.scanFilter === scan.Id
+                    };
+                })
+            ];
+        }
     }
 
     @api
@@ -372,8 +413,15 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         return e.message != null ? String(e.message) : 'Failed to load violations.';
     }
 
+    get scanOptions() {
+        return this.complianceScans.map(opt => ({
+            ...opt,
+            selected: opt.value === this.scanFilter
+        }));
+    }
+
     get hasActiveFilters() {
-        return !!(this.severityFilter || this.frameworkFilter ||
+        return !!(this.severityFilter || this.frameworkFilter || this.scanFilter ||
                   (this.scanRunId != null && this.scanRunId !== ''));
     }
 
@@ -414,16 +462,20 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         return d.toISOString().split('T')[0];
     }
 
+    handleScanFilterChange(event)     { this.scanFilter      = event.target.value; }
     handleSeverityChange(event)       { this.severityFilter  = event.target.value; }
     handleFrameworkChange(event)      { this.frameworkFilter = event.target.value; }
     handleSortFieldChange(event)      { this.sortedBy        = event.target.value; }
     handleSortDirectionChange(event)  { this.sortedDirection = event.target.value; }
 
     handleClearFilters() {
+        this.scanFilter      = '';
         this.severityFilter  = '';
         this.frameworkFilter = '';
-        const sev = this.template.querySelector('#vl-severity');
-        if (sev) sev.value = '';
+        ['#vl-scan', '#vl-severity'].forEach(id => {
+            const el = this.template.querySelector(id);
+            if (el) el.value = '';
+        });
     }
 
     // ─── User / Principal navigation ─────────────────────────────────────────
@@ -467,9 +519,20 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
 
     handleOpenViolationRecord(event) {
         event.preventDefault();
+        event.stopPropagation(); // Prevent double navigation when clicking links inside the card
         const recordId = event.currentTarget.dataset.recordId;
         if (!recordId) return;
         this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId, actionName: 'view' } });
+    }
+
+    handleCardKeydown(event) {
+        // Support Enter and Space for accessibility
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            const recordId = event.currentTarget.dataset.recordId;
+            if (!recordId) return;
+            this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId, actionName: 'view' } });
+        }
     }
 
     handleOpenComplianceRule(event) {
@@ -480,9 +543,18 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
         this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId: ruleId, actionName: 'view' } });
     }
 
+    handleOpenScanRecord(event) {
+        event.preventDefault();
+        event.stopPropagation();
+        const scanId = event.currentTarget.dataset.scanId;
+        if (!scanId) return;
+        this[NavigationMixin.Navigate]({ type: 'standard__recordPage', attributes: { recordId: scanId, actionName: 'view' } });
+    }
+
     // ─── Acknowledge ──────────────────────────────────────────────────────────
 
     handleAcknowledgeClick(event) {
+        event.stopPropagation(); // Prevent card click when clicking button
         const id  = event.currentTarget.dataset.violationId;
         const row = this.violations.find(v => v.Id === id);
         if (!row) return;
@@ -513,6 +585,7 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
     // ─── Feature 9: Snooze ────────────────────────────────────────────────────
 
     handleSnoozeClick(event) {
+        event.stopPropagation(); // Prevent card click when clicking button
         const id  = event.currentTarget.dataset.violationId;
         const row = this.violations.find(v => v.Id === id);
         if (!row) return;
@@ -549,6 +622,7 @@ export default class DriftwatchViolationList extends NavigationMixin(LightningEl
     // ─── Feature 1: Remediate ─────────────────────────────────────────────────
 
     handleRemediateClick(event) {
+        event.stopPropagation(); // Prevent card click when clicking button
         const id  = event.currentTarget.dataset.violationId;
         const row = this.violations.find(v => v.Id === id);
         if (!row) return;

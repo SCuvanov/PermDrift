@@ -173,6 +173,9 @@
     transition: box-shadow .2s;
 }
 .vio-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.1); }
+.vio-card--clickable {
+    cursor: pointer;
+}
 .vio-card--acked { opacity: .6; }
 
 .vio-card__top {
@@ -452,15 +455,23 @@ a.vio-chip--profile:hover {
 /* Feature 9: Snooze badge on card */
 .vio-badge {
     display: inline-block;
-    padding: 1px 8px;
-    border-radius: 12px;
-    font-size: 10px;
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-size: 11px;
     font-weight: 700;
     margin-left: 6px;
     vertical-align: middle;
 }
-.vio-badge--remediated { background: #e8f4ff; color: #0176d3; }
-.vio-badge--snoozed    { background: #fff3cd; color: #7a4600; }
+.vio-badge--remediated { background: #e8f4ff; color: #0176d3; border: 1px solid #a8d0f5; }
+.vio-badge--snoozed    { background: #fff3cd; color: #7a4600; border: 1px solid #ffd580; }
+.vio-badge--scan {
+    background: #f0f2f5;
+    color: #444;
+    border: 1px solid #e1e4e8;
+    text-decoration: none;
+    cursor: pointer;
+}
+.vio-badge--scan:hover { background: #e8f4fd; color: #0176d3; border-color: #b3d9f7; text-decoration: none; }
 
 /* Feature 1: Danger button */
 .dw-btn--danger {

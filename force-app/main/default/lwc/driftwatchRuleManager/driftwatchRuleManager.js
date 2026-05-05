@@ -22,12 +22,6 @@ function toChips(val, type) {
         .map((label, i) => ({ key: `${i}-${label}`, label, type: type || null }));
 }
 
-function bypassSummary(blockedTotal, allowedTotal) {
-    const parts = [];
-    if (blockedTotal > 0) parts.push(`${blockedTotal} blocked`);
-    if (allowedTotal > 0) parts.push(`${allowedTotal} allowed`);
-    return 'Bypass · ' + parts.join(' · ');
-}
 
 export default class DriftwatchRuleManager extends NavigationMixin(LightningElement) {
     @track showHelp = false;
@@ -109,6 +103,25 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
             const hasBypassRules = blockedTotal > 0 || allowedTotal > 0;
             const isExpanded = Boolean(this.expandedRuleIds[rule.Id]);
 
+            const forbidden = rule.Forbidden_Permission__c;
+            const obj       = rule.Object_API_Name__c;
+            const fld       = rule.Field_API_Name__c;
+            const scopeChips = [];
+            if (forbidden && forbidden.toUpperCase().startsWith('MAX_PERMISSION_SETS:')) {
+                const cap = forbidden.slice('MAX_PERMISSION_SETS:'.length).trim() || '?';
+                scopeChips.push({ key: 'perm', label: `Limit: ${cap} PS/user`, cssClass: 'rc-chip rc-chip--perm' });
+            } else if (forbidden) {
+                scopeChips.push({ key: 'perm', label: forbidden, cssClass: 'rc-chip rc-chip--perm' });
+                if (obj && fld) {
+                    scopeChips.push({ key: 'obj', label: obj, cssClass: 'rc-chip rc-chip--scope' });
+                    scopeChips.push({ key: 'fld', label: fld, cssClass: 'rc-chip rc-chip--scope' });
+                } else if (obj) {
+                    scopeChips.push({ key: 'obj', label: obj, cssClass: 'rc-chip rc-chip--scope' });
+                } else {
+                    scopeChips.push({ key: 'sys', label: 'System-wide', cssClass: 'rc-chip rc-chip--scope' });
+                }
+            }
+
             grouped[fw].push({
                 ...rule,
                 blockedUsersChips,    blockedRolesChips,
@@ -126,16 +139,18 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
                 hasAnyBlocked: blockedTotal > 0,
                 hasAnyAllowed: allowedTotal > 0,
                 hasBypassRules,
-                bypassSummaryText:  hasBypassRules ? bypassSummary(blockedTotal, allowedTotal) : '',
+                scopeChips,
+                hasScopeChips: scopeChips.length > 0,
                 isExpanded,
                 bypassExpandedAttr: isExpanded ? 'true' : 'false',
-                bypassChevronIcon:  isExpanded ? 'utility:chevronup' : 'utility:chevrondown',
+                bypassToggleLabel:  isExpanded ? 'Hide Bypass' : 'View Bypass',
                 sevBadgeClass: rule.Severity__c === 'Critical'
                     ? 'sev-badge sev-badge--critical'
                     : 'sev-badge sev-badge--warning',
                 isActive: rule.Is_Active__c,
                 statusBadgeClass: rule.Is_Active__c ? 'rule-status-badge rule-status-badge--active' : 'rule-status-badge rule-status-badge--inactive',
-                cardClass: rule.Is_Active__c ? 'rule-card' : 'rule-card rule-card--inactive'
+                cardClass: rule.Is_Active__c ? 'rule-card' : 'rule-card rule-card--inactive',
+                cardClassWithClickable: rule.Is_Active__c ? 'rule-card rule-card--clickable' : 'rule-card rule-card--inactive rule-card--clickable'
             });
         }
         return Object.keys(grouped)
@@ -156,6 +171,7 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
     }
 
     handleToggleBypass(event) {
+        event.stopPropagation(); // Prevent card click when clicking toggle
         const ruleId = event.currentTarget.dataset.ruleId;
         this.expandedRuleIds = { ...this.expandedRuleIds, [ruleId]: !this.expandedRuleIds[ruleId] };
     }
@@ -172,13 +188,32 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
     }
 
     handleOpenRule(event) {
+        // If the click came from a chip, button, or any <a> inside the card, let that
+        // element's own handler run instead — don't override it with card navigation.
+        if (event.target !== event.currentTarget && event.target.closest('a, button')) {
+            return;
+        }
         event.preventDefault();
+        event.stopPropagation();
         const recordId = event.currentTarget.dataset.recordId;
         if (!recordId) return;
         this[NavigationMixin.Navigate]({
             type: 'standard__recordPage',
             attributes: { recordId, actionName: 'view' }
         });
+    }
+
+    handleCardKeydown(event) {
+        // Support Enter and Space for accessibility
+        if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            const recordId = event.currentTarget.dataset.recordId;
+            if (!recordId) return;
+            this[NavigationMixin.Navigate]({
+                type: 'standard__recordPage',
+                attributes: { recordId, actionName: 'view' }
+            });
+        }
     }
 
     handleChipClick(event) {
@@ -218,6 +253,7 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
     }
 
     handleEditRule(event) {
+        event.stopPropagation(); // Prevent card click when clicking button
         this.editingRuleId = event.currentTarget.dataset.recordId;
         this.showNewRuleForm = true;
     }
@@ -242,6 +278,7 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
     }
 
     handleDeleteRule(event) {
+        event.stopPropagation(); // Prevent card click when clicking button
         const recordId = event.currentTarget.dataset.recordId;
         const ruleName = event.currentTarget.dataset.ruleName;
         this.pendingDeleteRule = { Id: recordId, Name: ruleName };
@@ -279,6 +316,7 @@ export default class DriftwatchRuleManager extends NavigationMixin(LightningElem
     // ─── Feature 10: Rule Cloning ─────────────────────────────────────────────
 
     handleCloneRule(event) {
+        event.stopPropagation(); // Prevent card click when clicking button
         const recordId   = event.currentTarget.dataset.recordId;
         const ruleName   = event.currentTarget.dataset.ruleName;
         cloneRule({ ruleId: recordId })

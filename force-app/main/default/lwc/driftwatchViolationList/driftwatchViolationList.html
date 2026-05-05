@@ -21,6 +21,14 @@
                 </select>
             </div>
             <div class="dw-field">
+                <label class="dw-field__label" for="vl-scan">Compliance Scan</label>
+                <select id="vl-scan" class="dw-select" onchange={handleScanFilterChange}>
+                    <template for:each={scanOptions} for:item="opt">
+                        <option key={opt.value} value={opt.value} selected={opt.selected}>{opt.label}</option>
+                    </template>
+                </select>
+            </div>
+            <div class="dw-field">
                 <label class="dw-field__label" for="vl-severity">Severity</label>
                 <select id="vl-severity" class="dw-select" onchange={handleSeverityChange}>
                     <template for:each={severityOptions} for:item="opt">
@@ -93,7 +101,12 @@
                     <ul class="vio-list vio-list--nested">
                         <template for:each={grp.rows} for:item="row">
                             <li key={row.Id}>
-                    <article class={row.cardClass}>
+                    <article class={row.cardClassWithClickable}
+                             role="button"
+                             tabindex="0"
+                             data-record-id={row.Id}
+                             onclick={handleOpenViolationRecord}
+                             onkeydown={handleCardKeydown}>
                         <!-- Top section: bar + icon col + main -->
                         <div class="vio-card__top">
                             <div class={row.severityBarClass}></div>
@@ -130,6 +143,13 @@
                                     </div>
                                     <div class="vio-card__detected">
                                         <div class="vio-card__detected-line">
+                                            <template lwc:if={row.cardScanId}>
+                                                <a href="#"
+                                                   class="vio-badge vio-badge--scan"
+                                                   data-scan-id={row.cardScanId}
+                                                   onclick={handleOpenScanRecord}>{row.cardScanName}</a>
+                                                <span class="vio-card__detected-sep">&ndash;</span>
+                                            </template>
                                             <span class="vio-card__detected-lbl">Detected</span>
                                             <template lwc:if={row.cardDetectedDisplay}>
                                                 {row.cardDetectedDisplay}
@@ -392,8 +412,9 @@
                     <p class="dw-modal__cause">{selectedViolation.cardWhatLine}</p>
                 </div>
                 <div class="dw-modal__footer">
-                    <button class="dw-btn" onclick={handleRemediateModalClose}>Cancel</button>
+                    <button class="dw-btn" aria-label="Cancel remediation" onclick={handleRemediateModalClose}>Cancel</button>
                     <button class="dw-btn dw-btn--danger"
+                            aria-label="Confirm auto-remediation"
                             onclick={handleRemediateConfirm}
                             disabled={isRemediating}>
                         Confirm Remediate

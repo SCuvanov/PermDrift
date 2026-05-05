@@ -164,17 +164,20 @@
     padding: 18px 22px;
     margin-bottom: 12px;
     display: flex;
-    gap: 24px;
-    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
     box-shadow: 0 1px 4px rgba(0,0,0,.07), 0 4px 12px rgba(0,0,0,.05);
 }
-.scan-card__left { flex: 1; min-width: 0; }
-.scan-card__right {
+.scan-card__content { flex: 1; min-width: 0; }
+.scan-card__actions {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 10px;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    justify-content: flex-end;
     flex-shrink: 0;
+    border-top: 1px solid #e1e4e8;
+    padding-top: 12px;
 }
 
 .scan-card__toprow {
@@ -219,11 +222,11 @@
     font-size: 11px;
     font-weight: 700;
     border-radius: 6px;
-    padding: 3px 11px;
+    padding: 2px 10px;
 }
-.status-badge--completed { background: #eaf5ea; color: #2e844a; }
-.status-badge--failed    { background: #fdecea; color: #ba0517; }
-.status-badge--running   { background: #e8f4fd; color: #0176d3; }
+.status-badge--completed { background: #eaf5ea; color: #2e844a; border: 1px solid #a9d6b5; }
+.status-badge--failed    { background: #fdecea; color: #ba0517; border: 1px solid #f7b9b6; }
+.status-badge--running   { background: #e8f4fd; color: #0176d3; border: 1px solid #b3d9f7; }
 
 /* Metric fields */
 .scan-card__meta {
@@ -272,6 +275,8 @@
 .dw-btn:hover  { background: #f3f7fd; border-color: #0176d3; }
 .dw-btn:focus  { outline: none; box-shadow: 0 0 0 3px rgba(1,118,211,.3); }
 .dw-btn--sm    { height: 28px; font-size: 12px; padding: 0 13px; }
+.dw-btn--brand { background: #0176d3; border-color: #0176d3; color: #fff; }
+.dw-btn--brand:hover { background: #014486; border-color: #014486; }
 
 /* Error / empty */
 .dw-error-banner {

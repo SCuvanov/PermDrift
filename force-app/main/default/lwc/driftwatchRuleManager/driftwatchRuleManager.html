@@ -353,13 +353,20 @@
 
                 <div class="rules-grid">
                     <template for:each={group.rules} for:item="rule">
-                        <div key={rule.Id} class={rule.cardClass}>
+                        <div key={rule.Id} class={rule.cardClassWithClickable}
+                             role="button"
+                             tabindex="0"
+                             data-record-id={rule.Id}
+                             onclick={handleOpenRule}
+                             onkeydown={handleCardKeydown}>
                             <div class="rule-card__top">
-                                <span class={rule.sevBadgeClass}>{rule.Severity__c}</span>
-                                <span class={rule.statusBadgeClass}>
-                                    <template lwc:if={rule.isActive}>Active</template>
-                                    <template lwc:else>Inactive</template>
-                                </span>
+                                <div class="rule-card__badges">
+                                    <span class={rule.statusBadgeClass}>
+                                        <template lwc:if={rule.isActive}>Active</template>
+                                        <template lwc:else>Inactive</template>
+                                    </span>
+                                    <span class={rule.sevBadgeClass}>{rule.Severity__c}</span>
+                                </div>
                                 <div class="rule-card__actions">
                                     <button class="dw-btn dw-btn--icon" aria-label="Clone rule" title="Clone" data-record-id={rule.Id} data-rule-name={rule.Rule_Display_Name__c} onclick={handleCloneRule}>
                                         <lightning-icon icon-name="utility:copy" size="x-small"></lightning-icon>
@@ -382,25 +389,18 @@
                             <template lwc:if={rule.Rule_Description__c}>
                                 <p class="rule-card__desc">{rule.Rule_Description__c}</p>
                             </template>
-                            <template lwc:if={rule.Forbidden_Permission__c}>
+                            <template lwc:if={rule.hasScopeChips}>
                                 <div class="rule-card__chips-row">
-                                    <span class="rule-card__chips-lbl">Permission</span>
-                                    <span class="rc-chip rc-chip--perm">{rule.Forbidden_Permission__c}</span>
+                                    <span class="rule-card__chips-lbl">Permission Scope</span>
+                                    <div class="rule-card__chips">
+                                        <template for:each={rule.scopeChips} for:item="chip">
+                                            <span key={chip.key} class={chip.cssClass}>{chip.label}</span>
+                                        </template>
+                                    </div>
                                 </div>
                             </template>
-                            <template lwc:if={rule.hasBypassRules}>
-                                <button class="rule-card__bypass-toggle"
-                                        data-rule-id={rule.Id}
-                                        aria-expanded={rule.bypassExpandedAttr}
-                                        aria-label={rule.bypassSummaryText}
-                                        onclick={handleToggleBypass}>
-                                    <span aria-hidden="true">{rule.bypassSummaryText}</span>
-                                    <span aria-hidden="true">
-                                        <lightning-icon icon-name={rule.bypassChevronIcon} size="xx-small"></lightning-icon>
-                                    </span>
-                                </button>
-                                <template lwc:if={rule.isExpanded}>
-                                    <div class="rule-card__bypass-detail">
+                            <template lwc:if={rule.isExpanded}>
+                                <div class="rule-card__bypass-detail">
                                         <template lwc:if={rule.hasAnyBlocked}>
                                             <div class="rule-card__bypass-group">
                                                 <p class="rule-card__bypass-group-lbl rule-card__bypass-group-lbl--blocked">Blocked</p>
@@ -409,7 +409,7 @@
                                                         <span class="rule-card__chips-lbl">Users</span>
                                                         <div class="rule-card__chips">
                                                             <template for:each={rule.blockedUsersChips} for:item="chip">
-                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--user" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                                <button key={chip.key} type="button" class="rc-chip rc-chip--user" title={chip.label} aria-label={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</button>
                                                             </template>
                                                         </div>
                                                     </div>
@@ -419,7 +419,7 @@
                                                         <span class="rule-card__chips-lbl">Roles</span>
                                                         <div class="rule-card__chips">
                                                             <template for:each={rule.blockedRolesChips} for:item="chip">
-                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--role" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                                <button key={chip.key} type="button" class="rc-chip rc-chip--role" title={chip.label} aria-label={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</button>
                                                             </template>
                                                         </div>
                                                     </div>
@@ -429,7 +429,7 @@
                                                         <span class="rule-card__chips-lbl">Profiles</span>
                                                         <div class="rule-card__chips">
                                                             <template for:each={rule.blockedProfilesChips} for:item="chip">
-                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--profile" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                                <button key={chip.key} type="button" class="rc-chip rc-chip--profile" title={chip.label} aria-label={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</button>
                                                             </template>
                                                         </div>
                                                     </div>
@@ -439,7 +439,7 @@
                                                         <span class="rule-card__chips-lbl">Perm Sets</span>
                                                         <div class="rule-card__chips">
                                                             <template for:each={rule.blockedPermSetsChips} for:item="chip">
-                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--permset" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                                <button key={chip.key} type="button" class="rc-chip rc-chip--permset" title={chip.label} aria-label={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</button>
                                                             </template>
                                                         </div>
                                                     </div>
@@ -454,7 +454,7 @@
                                                         <span class="rule-card__chips-lbl">Users</span>
                                                         <div class="rule-card__chips">
                                                             <template for:each={rule.allowedUsersChips} for:item="chip">
-                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--user" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                                <button key={chip.key} type="button" class="rc-chip rc-chip--user" title={chip.label} aria-label={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</button>
                                                             </template>
                                                         </div>
                                                     </div>
@@ -464,7 +464,7 @@
                                                         <span class="rule-card__chips-lbl">Roles</span>
                                                         <div class="rule-card__chips">
                                                             <template for:each={rule.allowedRolesChips} for:item="chip">
-                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--role" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                                <button key={chip.key} type="button" class="rc-chip rc-chip--role" title={chip.label} aria-label={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</button>
                                                             </template>
                                                         </div>
                                                     </div>
@@ -474,7 +474,7 @@
                                                         <span class="rule-card__chips-lbl">Profiles</span>
                                                         <div class="rule-card__chips">
                                                             <template for:each={rule.allowedProfilesChips} for:item="chip">
-                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--profile" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                                <button key={chip.key} type="button" class="rc-chip rc-chip--profile" title={chip.label} aria-label={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</button>
                                                             </template>
                                                         </div>
                                                     </div>
@@ -484,7 +484,7 @@
                                                         <span class="rule-card__chips-lbl">Perm Sets</span>
                                                         <div class="rule-card__chips">
                                                             <template for:each={rule.allowedPermSetsChips} for:item="chip">
-                                                                <a key={chip.key} href="#" class="rc-chip rc-chip--permset" title={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</a>
+                                                                <button key={chip.key} type="button" class="rc-chip rc-chip--permset" title={chip.label} aria-label={chip.label} data-name={chip.label} data-type={chip.type} onclick={handleChipClick}>{chip.label}</button>
                                                             </template>
                                                         </div>
                                                     </div>
@@ -493,7 +493,12 @@
                                         </template>
                                     </div>
                                 </template>
-                            </template>
+                            <div class="rule-card__footer">
+                                <button type="button" class="dw-btn dw-btn--sm" aria-label="View rule details" data-record-id={rule.Id} onclick={handleOpenRule}>View Details</button>
+                                <template lwc:if={rule.hasBypassRules}>
+                                    <button type="button" class="dw-btn dw-btn--sm dw-btn--brand" aria-label={rule.bypassToggleLabel} aria-expanded={rule.bypassExpandedAttr} data-rule-id={rule.Id} onclick={handleToggleBypass}>{rule.bypassToggleLabel}</button>
+                                </template>
+                            </div>
                         </div>
                     </template>
                 </div>
