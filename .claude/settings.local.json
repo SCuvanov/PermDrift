@@ -15,7 +15,12 @@
       "Bash(Get-ChildItem -Path \"c:\\\\Users\\\\scuva\\\\OneDrive\\\\Projects\\\\Driftwatch\" -Directory)",
       "Bash(Select-Object Name)",
       "PowerShell(@\\(\"applications\", \"customMetadata\", \"dashboards\", \"flexipages\", \"layouts\", \"objects\", \"pages\", \"permissionsets\", \"profiles\", \"reports\", \"reportTypes\", \"staticresources\", \"tabs\", \"triggers\"\\) | ForEach-Object { $count = @\\(Get-ChildItem -Path \"c:\\\\Users\\\\scuva\\\\OneDrive\\\\Projects\\\\Driftwatch\\\\force-app\\\\main\\\\default\\\\$_\" -ErrorAction SilentlyContinue\\).Count; Write-Host \"$_`: $count items\" })",
-      "Bash(Remove-Item -Recurse -Force \"c:\\\\Users\\\\scuva\\\\OneDrive\\\\Projects\\\\Driftwatch\\\\force-app\\\\main\\\\default\\\\objects\\\\Account\")"
+      "Bash(Remove-Item -Recurse -Force \"c:\\\\Users\\\\scuva\\\\OneDrive\\\\Projects\\\\Driftwatch\\\\force-app\\\\main\\\\default\\\\objects\\\\Account\")",
+      "Bash(Remove-Item \"c:\\\\Users\\\\scuva\\\\OneDrive\\\\Projects\\\\Driftwatch\\\\force-app\\\\main\\\\default\\\\classes\\\\DriftwatchWebhookService.cls\" -Force)",
+      "Bash(Remove-Item \"c:\\\\Users\\\\scuva\\\\OneDrive\\\\Projects\\\\Driftwatch\\\\force-app\\\\main\\\\default\\\\classes\\\\DriftwatchWebhookService.cls-meta.xml\" -Force)",
+      "Bash(Remove-Item \"c:\\\\Users\\\\scuva\\\\OneDrive\\\\Projects\\\\Driftwatch\\\\force-app\\\\main\\\\default\\\\objects\\\\Driftwatch_Settings__c\\\\fields\\\\Slack_Webhook_URL__c.field-meta.xml\" -Force)",
+      "Bash(Remove-Item \"c:\\\\Users\\\\scuva\\\\OneDrive\\\\Projects\\\\Driftwatch\\\\force-app\\\\main\\\\default\\\\objects\\\\Driftwatch_Settings__c\\\\fields\\\\Jira_Webhook_URL__c.field-meta.xml\" -Force)",
+      "Bash(Remove-Item \"c:\\\\Users\\\\scuva\\\\OneDrive\\\\Projects\\\\Driftwatch\\\\force-app\\\\main\\\\default\\\\objects\\\\Driftwatch_Settings__c\\\\fields\\\\Jira_Project_Key__c.field-meta.xml\" -Force)"
     ]
   }
 }

@@ -7,7 +7,6 @@ import saveEmailSettings from '@salesforce/apex/DriftwatchAdminController.saveEm
 import scheduleDailyScan from '@salesforce/apex/DriftwatchAdminController.scheduleDailyScan';
 import scheduleWithCron from '@salesforce/apex/DriftwatchAdminController.scheduleWithCron';
 import clearScheduledScan from '@salesforce/apex/DriftwatchAdminController.clearScheduledScan';
-import saveWebhookSettings from '@salesforce/apex/DriftwatchAdminController.saveWebhookSettings';
 import getScheduledJobs from '@salesforce/apex/DriftwatchAdminController.getScheduledJobs';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -27,7 +26,6 @@ export default class DriftwatchAdmin extends LightningElement {
     savingDaily = false;
     savingCron = false;
     clearingCron = false;
-    savingWebhooks = false;
     dto;
     notifyEnabled = false;
     emailRecipients = '';
@@ -35,13 +33,7 @@ export default class DriftwatchAdmin extends LightningElement {
     dailyMinuteInput = '';
     cronOverride = '';
 
-    // Feature 3: Webhook config
-    slackWebhookUrl = '';
-    jiraApiUrl = '';
-    jiraProjectKey = '';
-    jiraToken = '';
-
-    // Feature 8: Scheduled jobs list
+    // Scheduled jobs list
     scheduledJobs = [];
 
     _pageRefFired = false;
@@ -74,9 +66,6 @@ export default class DriftwatchAdmin extends LightningElement {
             this.dailyMinuteInput = '0';
         }
         this.cronOverride    = data.cronExpression || '';
-        this.slackWebhookUrl = data.slackWebhookUrl || '';
-        this.jiraApiUrl      = data.jiraApiUrl || '';
-        this.jiraProjectKey  = data.jiraProjectKey || '';
     }
 
     async reload() {
@@ -192,12 +181,6 @@ export default class DriftwatchAdmin extends LightningElement {
     handleDailyMinute(event)     { this.dailyMinuteInput = event.target.value; }
     handleCronChange(event)      { this.cronOverride     = event.target.value; }
 
-    // Feature 3: Webhook handlers
-    handleSlackUrlChange(event)   { this.slackWebhookUrl = event.target.value; }
-    handleJiraUrlChange(event)    { this.jiraApiUrl      = event.target.value; }
-    handleJiraKeyChange(event)    { this.jiraProjectKey  = event.target.value; }
-    handleJiraTokenChange(event)  { this.jiraToken       = event.target.value; }
-
     toast(title, msg, variant) {
         this.dispatchEvent(new ShowToastEvent({ title, message: msg, variant }));
     }
@@ -267,24 +250,6 @@ export default class DriftwatchAdmin extends LightningElement {
             this.toast('Error', reduceErrors(e), 'error');
         } finally {
             this.clearingCron = false;
-        }
-    }
-
-    // Feature 3: Save webhook settings
-    async handleSaveWebhooks() {
-        this.savingWebhooks = true;
-        try {
-            await saveWebhookSettings({
-                slackWebhookUrl: this.slackWebhookUrl,
-                jiraApiUrl:      this.jiraApiUrl,
-                jiraProjectKey:  this.jiraProjectKey,
-                jiraToken:       this.jiraToken
-            });
-            this.toast('Saved', 'Webhook settings updated.', 'success');
-        } catch (e) {
-            this.toast('Save Failed', reduceErrors(e), 'error');
-        } finally {
-            this.savingWebhooks = false;
         }
     }
 
