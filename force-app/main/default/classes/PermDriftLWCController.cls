@@ -225,7 +225,6 @@ public with sharing class PermDriftLWCController {
         }
 
         public void execute(QueueableContext context) {
-            System.debug('RemediateViolationJob: Starting for violation ' + violationId);
             try {
                 List<PermDrift_Compliance_Violation__c> violations = [
                     SELECT Id, Offending_Principal__c, Impacted_Users__c, Technical_Cause__c,
@@ -243,14 +242,11 @@ public with sharing class PermDriftLWCController {
                 }
 
                 PermDrift_Compliance_Violation__c v = violations[0];
-                System.debug('Found violation: ' + v.Id + ', Principal: ' + v.Offending_Principal__c);
 
                 // Perform the remediation (deletes PermissionSetAssignments - setup objects)
                 String log = PermDriftRemediationService.remediate(v);
-                System.debug('Remediation log: ' + log);
 
                 Boolean success = log != null && log.startsWith('Revoked');
-                System.debug('Remediation success: ' + success);
 
                 // Chain to next job to update the violation record (non-setup object)
                 System.enqueueJob(new UpdateViolationJob(
@@ -293,7 +289,6 @@ public with sharing class PermDriftLWCController {
         }
 
         public void execute(QueueableContext context) {
-            System.debug('UpdateViolationJob: Updating violation ' + violationId);
             try {
                 // Generate Resolution_Notes summary from the detailed log
                 String resolutionNotes = generateResolutionNotes(remediationLog, success);
@@ -307,9 +302,7 @@ public with sharing class PermDriftLWCController {
                     Status__c             = success ? 'Auto-Remediated' : 'Open'
                 );
 
-                System.debug('Updating with: Status=' + updateRec.Status__c + ', RemediationStatus=' + updateRec.Remediation_Status__c);
                 update updateRec;
-                System.debug('Successfully updated violation record');
 
             } catch (Exception e) {
                 System.debug(LoggingLevel.ERROR, 'Failed to update violation: ' + e.getMessage());

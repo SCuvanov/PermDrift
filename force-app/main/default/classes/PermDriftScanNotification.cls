@@ -8,15 +8,25 @@ public inherited sharing class PermDriftScanNotification {
     public static void sendAfterScan(PermDrift_Compliance_Scan__c scanRun) {
         try {
             if (scanRun == null || scanRun.Id == null) {
+                System.debug(LoggingLevel.WARN, 'PermDriftScanNotification: skipping — scanRun is null or has no Id');
                 return;
             }
             PermDrift_Settings__c cfg = PermDrift_Settings__c.getOrgDefaults();
-            if (cfg == null || cfg.Send_Scan_Summary_Email__c != true
-                || String.isBlank(cfg.Notification_Emails__c)) {
+            if (cfg == null) {
+                System.debug(LoggingLevel.WARN, 'PermDriftScanNotification: skipping — no PermDrift_Settings__c org defaults found');
+                return;
+            }
+            if (cfg.Send_Scan_Summary_Email__c != true) {
+                System.debug(LoggingLevel.WARN, 'PermDriftScanNotification: skipping — Send_Scan_Summary_Email__c is false');
+                return;
+            }
+            if (String.isBlank(cfg.Notification_Emails__c)) {
+                System.debug(LoggingLevel.WARN, 'PermDriftScanNotification: skipping — Notification_Emails__c is blank');
                 return;
             }
             List<String> to = parseEmails(cfg.Notification_Emails__c);
             if (to.isEmpty()) {
+                System.debug(LoggingLevel.WARN, 'PermDriftScanNotification: skipping — no valid email addresses parsed from: ' + cfg.Notification_Emails__c);
                 return;
             }
             if (to.size() > MAX_RECIPIENTS) {
@@ -38,12 +48,22 @@ public inherited sharing class PermDriftScanNotification {
             Messaging.SingleEmailMessage mail = new Messaging.SingleEmailMessage();
             mail.setToAddresses(to);
             mail.setSubject(
-                '[PermDrift] Scan ' + (failed ? 'Failed' : 'Completed') + ' — ' + org.Name + ' — ' + scanRun.Run_Id__c
+                '[PermDrift] Scan ' + (failed ? 'Failed' : 'Completed') + ' — ' + org.Name + ' — '
+                + System.now().format('MMMM d, yyyy')
             );
             mail.setPlainTextBody(
                 buildBody(scanRun, org.Name, scanUrl, crit, warn, failed)
             );
+            mail.setSenderDisplayName('PermDrift');
             mail.setSaveAsActivity(false);
+            List<OrgWideEmailAddress> owea = [
+                SELECT Id FROM OrgWideEmailAddress
+                WHERE IsAllowAllProfiles = true OR DisplayName != null
+                LIMIT 1
+            ];
+            if (!owea.isEmpty()) {
+                mail.setOrgWideEmailAddressId(owea[0].Id);
+            }
             if (Test.isRunningTest()) {
                 scanSummaryEmailSentCountForTests++;
             }

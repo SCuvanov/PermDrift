@@ -75,12 +75,6 @@ Permission drift occurs when user permissions deviate from approved configuratio
 - Track new violations and resolved issues over time
 - Support for multiple baselines with active baseline designation
 
-### 🎯 Impact Simulation
-- Preview compliance violations before assigning permission sets
-- Simulate "what-if" scenarios for permission changes
-- Identify potential rule violations without making actual changes
-- Analyze impact on specific users before deployment
-
 ### 🔧 Automated Remediation
 - Auto-remediate violations by revoking permission set assignments
 - Configurable auto-remediation on a per-rule basis
